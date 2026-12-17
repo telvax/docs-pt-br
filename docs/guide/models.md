@@ -1,3 +1,5 @@
+<a id="the-transitional-static-build"></a>
+
 > Traduzido de [telvax/telvax@a8d67dd](https://github.com/telvax/telvax/commit/a8d67ddec0cf22a982a658a00e3e4b5bbb1198b3) (`docs/guide/models.md`).
 
 # Como rodar modelos pré-treinados (ONNX)
