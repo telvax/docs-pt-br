@@ -1,0 +1,138 @@
+{
+  "module.http": {
+    "en": "75e19726e2ff6377",
+    "text": "Valores de status HTTP para funções `@endpoint` e `std.http.client`, para fazer requisições: `get`, `head`, `delete`, `post` e `put`."
+  },
+  "fn.std::http::client::get": {
+    "en": "ff9c7be6884b0efb",
+    "text": "Envia um `GET` e dá a resposta. Qualquer status é uma resposta (`Ok`), incluindo um 404 ou um 500: veja `status()` ou `ok()`. Apenas uma requisição que não obteve resposta (a conexão, um timeout de 30 segundos, uma URL que não é uma) é um `Err`, com o motivo. Redirecionamentos não são seguidos: a resposta é o 3xx com seu cabeçalho `location`. O corpo lido é limitado a 256 MB. Dentro de uma requisição de `telvax serve`, envia um cabeçalho `traceparent` com o traço da requisição e um novo span, para que o serviço chamado possa se juntar ao traço (um `traceparent` em `headers` é mantido em vez disso). Precisa de `net`, em todos os modos (`--live` ou não), então um teste o substitui por `std.test.mock`."
+  },
+  "fn.std::http::client::head": {
+    "en": "f4bb79bfc7dd7edd",
+    "text": "Como `get`, com um `HEAD`: os cabeçalhos e o status, sem corpo. Precisa de `net`."
+  },
+  "fn.std::http::client::delete": {
+    "en": "0cbb3ff2a4243026",
+    "text": "Como `get`, com um `DELETE`. Precisa de `net`."
+  },
+  "fn.std::http::client::post": {
+    "en": "191059bb7023ad70",
+    "text": "Como `get`, com um `POST`. O corpo é um `Text` (enviado como seus bytes UTF-8) ou `Bytes`; nenhum `content-type` é adicionado, então coloque um em `headers` quando o servidor o exigir. Precisa de `net`."
+  },
+  "fn.std::http::client::put": {
+    "en": "51d0cb2c5490f434",
+    "text": "Como `post`, com um `PUT`. Precisa de `net`."
+  },
+  "fn.std::http::client::HttpResponse::new": {
+    "en": "6346d92a2b209ed3",
+    "text": "Uma resposta criada pelo programa, para um teste que substitui uma chamada de `std.http.client` por `std.test.mock`: `std.test.mock(\"std.http.client.get\", (url, headers) => Ok(HttpResponse.new(200, \"{}\", {})))`. Os nomes dos cabeçalhos são mantidos em minúsculas, como vêm em uma resposta de servidor."
+  },
+  "fn.std::http::Status::BadRequest": {
+    "en": "42330b3a8ce0dd36",
+    "text": "Um HTTP 400. Retorná-lo como o `Err` de uma função `@endpoint` responde com esse status."
+  },
+  "fn.std::http::Status::Unauthorized": {
+    "en": "9b63b43414d03bed",
+    "text": "Um HTTP 401."
+  },
+  "fn.std::http::Status::Forbidden": {
+    "en": "9b5d143414cac05f",
+    "text": "Um HTTP 403."
+  },
+  "fn.std::http::Status::NotFound": {
+    "en": "9b6e123414d9302c",
+    "text": "Um HTTP 404."
+  },
+  "fn.std::http::Status::Unprocessable": {
+    "en": "8aede0340bbc51f4",
+    "text": "Um HTTP 422."
+  },
+  "fn.std::http::Response::new": {
+    "en": "5b88a5bcc63bbded",
+    "text": "Uma resposta com status 200, sem cabeçalhos e com `body` escrito como JSON."
+  },
+  "fn.std::http::Response::text": {
+    "en": "7af3e8b20eb1e7ff",
+    "text": "Uma resposta com status 200 cujo corpo é o texto como ele é, não escrito como JSON, com `content-type: text/plain; charset=utf-8`. `.status` e `.header` funcionam como em qualquer `Response`; um `.header(\"content-type\", ...)` substitui o tipo de conteúdo."
+  },
+  "fn.std::http::Response::html": {
+    "en": "92949b384b0f1d58",
+    "text": "O mesmo que `text`, com `content-type: text/html; charset=utf-8`: uma página."
+  },
+  "fn.std::http::Response::bytes": {
+    "en": "0de3852662eabb82",
+    "text": "Uma resposta com status 200 cujo corpo são os bytes como eles são, com o `content-type` informado: uma imagem, um PDF, um arquivo para download (adicione `.header(\"content-disposition\", \"attachment; filename=report.csv\")`). Um tipo de conteúdo vazio é um erro."
+  },
+  "fn.std::http::Response::events": {
+    "en": "c1e3b228b662c8a8",
+    "text": "Uma resposta de `text/event-stream`. O servidor chama `producer` enquanto o cliente lê; cada `sink.send(...)` é um evento. `.status` e `.header` funcionam como em qualquer `Response`."
+  },
+  "fn.std::http::Status::Internal": {
+    "en": "3bc7ea3c6b5fcc05",
+    "text": "Um HTTP 500."
+  },
+  "fn.std::onnx::load": {
+    "en": "c1b9d1a35dda443f",
+    "text": "Um modelo no formato ONNX, carregado pelo ONNX Runtime na CPU, com seu grafo otimizado e suas operações distribuídas por todos os núcleos. Apenas na build `telvax-onnx` (os assets de release `telvax-onnx-*` para Linux e macOS arm64, a tag de imagem `-onnx` ou `cargo install telvax_cli --features onnx`); em outra build, é um erro que diz isso. Um modelo exportado do PyTorch ou do Hugging Face com o Optimum (`optimum-cli export onnx`) roda como está."
+  },
+  "fn.std::onnx::ints": {
+    "en": "5c25970ad6796db5",
+    "text": "Um tensor `int64` de `shape` com `values` em ordem linear por linhas (row-major), para um modelo: ids de tokens, máscaras de atenção, posições. Os valores devem preencher exatamente o formato, ou é um erro que informa ambos os tamanhos."
+  },
+  "fn.std::onnx::floats": {
+    "en": "2452e76f2a7f0410",
+    "text": "Um tensor `float32` de `shape` com `values` em ordem linear por linhas (row-major), para um modelo."
+  },
+  "fn.std::tokenize::load": {
+    "en": "3bad6ad363aee7bf",
+    "text": "Um tokenizer a partir do `tokenizer.json` que os modelos do Hugging Face incluem (WordPiece, BPE ou unigram, com sua normalização e tokens especiais), como o `AutoTokenizer` o carrega. Apenas na build com a feature `onnx`."
+  },
+  "fn.std::tokenize::sentencepiece": {
+    "en": "717337dabf98f7da",
+    "text": "Um tokenizer unigram a partir de um modelo SentencePiece (`source.spm`) e de um `vocab.json`, como os modelos MarianMT os incluem — eles não têm `tokenizer.json`: as peças e suas pontuações vêm do modelo, seus ids do vocabulário, e `</s>` encerra cada codificação, como faz o `MarianTokenizer`. Apenas na build com a feature `onnx`."
+  },
+  "type.std::http::Request": {
+    "en": "609ceff84c9e4d32",
+    "text": "A requisição que uma função `@endpoint` está respondendo. Dê à função um parâmetro deste tipo para lê-la; ela não faz parte do payload."
+  },
+  "type.std::http::Upload": {
+    "en": "1e933c4065b8e260",
+    "text": "Um arquivo de uma requisição `multipart/form-data`, obtido de `req.uploads()`."
+  },
+  "type.std::http::Response": {
+    "en": "826a333d0c6d63a8",
+    "text": "Uma resposta com status e cabeçalhos, para uma função `@endpoint` que retorna mais do que um corpo com status 200: `Ok(Response.new(body).status(202).header(\"location\", url))`. O corpo é escrito como JSON."
+  },
+  "type.std::http::client::HttpResponse": {
+    "en": "c58ae2664ce40e65",
+    "text": "O que `std.http.client` devolve: o status, os cabeçalhos e o corpo. O corpo é mantido como bytes, então uma página, uma imagem ou um arquivo servem: `text()` o lê como texto UTF-8 e `bytes()` o devolve como veio."
+  },
+  "type.std::onnx::OnnxModel": {
+    "en": "042b5c895f007998",
+    "text": "Criado por `std.onnx.load(path)`: um modelo executado pelo ONNX Runtime. Apenas na build com a feature `onnx`."
+  },
+  "type.std::onnx::OnnxValue": {
+    "en": "45317de9072ef1e1",
+    "text": "Um tensor para ou de um modelo, mantido como o ONNX Runtime o mantém, então uma saída volta como entrada (o cache de um decodificador) sem se tornar uma lista. Criado por `std.onnx.ints` e `std.onnx.floats`, ou dado por `run`."
+  },
+  "type.std::tokenize::Tokenizer": {
+    "en": "e9dcc845139947e5",
+    "text": "Criado por `std.tokenize.load` ou `std.tokenize.sentencepiece`: transforma texto nos ids que um modelo recebe, e de volta. Apenas na build com a feature `onnx`."
+  },
+  "type.std::tokenize::Encoding": {
+    "en": "5d21f3059b7d99c8",
+    "text": "O que `Tokenizer.encode` fez de um texto: os ids, os tokens, onde cada um está no texto e sua palavra."
+  },
+  "type.std::http::Next": {
+    "en": "50278590ae77c990",
+    "text": "O restante da cadeia, como segundo parâmetro de uma função `@middleware`: `next(req)` executa o próximo middleware e a rota e dá a `Response` deles, que o middleware pode alterar (`.header(...)`, `.status(...)`) ou devolver como está. Um middleware que não chama `next` responde com sua própria `Response` e a rota não é executada. `next` pode ser chamado uma vez."
+  },
+  "type.std::http::Sink": {
+    "en": "66cbd3320ee7ab3c",
+    "text": "O que o produtor de `Response.events` recebe. `send(data)` escreve um evento, `event(name, data)` um evento nomeado e `comment(text)` um comentário."
+  },
+  "type.std::http::Status": {
+    "en": "61f7ba1e839844c2",
+    "text": "Um status HTTP com uma mensagem. As funções que o criam são `std.http.Status.BadRequest` e as outras listadas em `http`."
+  }
+}
