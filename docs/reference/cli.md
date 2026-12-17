@@ -359,3 +359,7 @@ faixas diferentes de um terceiro, `tvpm` escolhe a versão mais nova que serve p
 `name`, `version`, `source` (`registry` ou `path+<dir>`; nenhum para o próprio projeto), `checksum` para um pacote do registro e
 `dependencies`, uma lista de nomes. Faça commit dele: assim todas as máquinas usam as mesmas versões. Ele fica desatualizado quando `telvax.toml` tem
 uma dependência ou um requisito que ele não cobre, e `install`, `check`, `run`, `serve` e `build` travam de novo nesse caso.
+
+## Recursos nativos
+
+Pacotes nativos do `tvpm`, inclusive `tvpm install onnx-runtime`, são descritos na [referência em inglês](https://telvax.github.io/telvax/1.0/reference/cli/#native-capabilities).
