@@ -19,17 +19,18 @@ Translation of the documentation in [telvax/telvax](https://github.com/telvax/te
 
 | File | State |
 |---|---|
-| `docs/guide/tour.md` | translated from `telvax/telvax@1c88355` |
-| `docs/guide/use-cases.md` | translated from `telvax/telvax@664d389` |
-| `docs/guide/models.md` | translated from `telvax/telvax@a8d67dd` |
+| `docs/guide/install.md` | translated from `telvax/telvax@94d3c4f` |
+| `docs/guide/tour.md` | translated from `telvax/telvax@94d3c4f` |
+| `docs/guide/use-cases.md` | translated from `telvax/telvax@94d3c4f` |
+| `docs/guide/models.md` | translated from `telvax/telvax@94d3c4f` |
 | `docs/reference/std.json` | the new `onnx`, `tokenize` and `http` segments of the std reference translated from `telvax/telvax@a8d67dd` (34 of 729 texts; the rest stay English) |
-| `docs/reference/cli.md` | translated from `telvax/telvax@4c5a64d` |
-| `docs/guide/stability.md` | translated from `telvax/telvax@0524f5d` |
-| `CONTRIBUTING.md` of telvax/telvax | translated in `docs/about/contributing.md` from `telvax/telvax@1e3cb31` |
+| `docs/reference/cli.md` | translated from `telvax/telvax@94d3c4f` |
+| `docs/guide/stability.md` | translated from `telvax/telvax@94d3c4f` |
+| `CONTRIBUTING.md` of telvax/telvax | translated in `docs/about/contributing.md` from `telvax/telvax@94d3c4f` |
 | `SECURITY.md` of telvax/telvax | translated in `docs/about/security.md` from `telvax/telvax@2134c83` |
 | `CODE_OF_CONDUCT.md` of telvax/telvax | translated in `docs/about/code-of-conduct.md` from `telvax/telvax@2134c83`, based on the official translation of the Contributor Covenant 2.1 |
-| `README.md` of telvax/telvax | translated in `docs/README.md` from `telvax/telvax@2253a54` |
-| `site/src/content/docs/index.mdx` of telvax/telvax | translated in `docs/site/index.mdx` from `telvax/telvax@1b9bb66`; it is the home page of this language on the documentation site |
+| `README.md` of telvax/telvax | translated in `docs/README.md` from `telvax/telvax@94d3c4f` |
+| `site/src/content/docs/index.mdx` of telvax/telvax | translated in `docs/site/index.mdx` from `telvax/telvax@94d3c4f`; it is the home page of this language on the documentation site |
 
 To take a file, open an issue naming it.
 

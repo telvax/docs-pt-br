@@ -1,4 +1,4 @@
-> Traduzido de [telvax/telvax@664d389](https://github.com/telvax/telvax/commit/664d3890800279185aac3fa7624632fd396b53fd) (`docs/guide/use-cases.md`).
+> Traduzido de [telvax/telvax@94d3c4f](https://github.com/telvax/telvax/commit/94d3c4f66bf8fcc1f3f4bbd556827c6e55a4dc02) (`docs/guide/use-cases.md`).
 
 # Casos de uso
 
@@ -147,6 +147,29 @@ telvax run examples/basics/primes.tvx main
 telvax build examples/basics/primes.tvx -o primes     # native, needs --features llvm
 ```
 
+## 7b. Modo script: programas de dados mais curtos
+
+Quando o esquema está no arquivo em vez de estar no código, escreva o pipeline com atribuições simples e deixe
+os erros propagarem:
+
+```telvax
+fn preprocess(path):
+    img = image.load(path)
+    Ok(img)
+
+@endpoint(POST, "/predict")
+fn predict(req):  # payload JSON dinâmico
+    model = onnx.load("backbone.onnx")
+    path = req.path
+    px = preprocess(path)
+    Ok({"path": path, "model": model})
+```
+
+`frame.read_csv(path)`, `frame.rows()` e `frame.column(name)` leem um CSV sem declarar um tipo de linha;
+`Table[Row]` e payloads de struct continuam disponíveis quando você quer verificações estáticas.
+`model.save(value, path)` salva com a semântica de `std.model.save`. O exemplo completo está em
+`benchmarks/fruit-classification/classify_script.tvx`.
+
 ## Além de um arquivo
 
 * **Vários arquivos e pacotes:** `from util import helper` e `tvpm`, veja o [tour](tour.md#módulos-e-pacotes).
@@ -160,3 +183,77 @@ telvax build examples/basics/primes.tvx -o primes     # native, needs --features
 Ele está em alfa. O backend nativo cobre um subconjunto pequeno, a saída PTX e StableHLO não foi executada
 em GPUs NVIDIA nem em TPUs, e a sintaxe ainda pode mudar. [`docs/design/status.md`](https://github.com/telvax/telvax/blob/main/docs/design/status.md)
 lista o que foi verificado e como.
+
+## 11. Competições no Kaggle
+
+O Kaggle aceita dois tipos de submissão. Uma **submissão de arquivo** é um arquivo CSV ou Parquet que você
+envia; uma **submissão de notebook** é um Kaggle Notebook que a plataforma reexecuta e que precisa escrever o
+arquivo de submissão por conta própria. O Telvax pode gerar qualquer uma das duas.
+
+### Submissões de arquivo
+
+Execute o Telvax localmente e envie o resultado. [`examples/kaggle/submission.tvx`](https://github.com/telvax/telvax/blob/main/examples/kaggle/submission.tvx)
+lê os CSVs da competição com tipos de linha declarados, ajusta `std.ml.Features` apenas na divisão de treino e
+escreve um `submission.parquet` tipado:
+
+```sh
+telvax run examples/kaggle/submission.tvx main
+```
+
+`write_parquet` precisa da build completa; `telvax-lite` falha com um diagnóstico claro. `write_csv` funciona nas
+duas. Uma coluna com nome errado é um erro de compilação, então uma mudança de esquema nos dados da competição é
+descoberta antes da execução, não depois da submissão.
+
+### Submissões de notebook
+
+Uma competição de notebook reexecuta o notebook com a configuração de internet escolhida pelo autor e um limite
+de tempo por execução. Instale a partir de uma fonte fixada e mantenha o notebook reprodutível:
+
+```sh
+# quando os bindings forem publicados (issue #496); prefira uma versão fixada
+pip install "telvax==<version>[kernel]"
+
+# antes de #496, ou em uma reexecução offline: publique a wheel como um Dataset do Kaggle
+pip install /kaggle/input/telvax-wheel/telvax-<version>-*.whl
+```
+
+Depois, ou troque o kernel do notebook para **Telvax** e escreva as células em Telvax, ou fique em Python e chame
+o programa compilado a partir de uma célula:
+
+```python
+import subprocess, sys
+subprocess.run([sys.executable, "-m", "telvax", "run", "pipeline.tvx", "main"], check=True)
+```
+
+Os dois caminhos escrevem o mesmo arquivo. Declare o tipo de linha da submissão no programa Telvax para que o
+nome de arquivo e as colunas exigidos pela competição sejam verificados antes da reexecução.
+
+### O que conferir antes de submeter
+
+- o caminho de saída e os nomes das colunas combinam com o `sample_submission` da competição;
+- o programa roda com a internet **desligada**, usando apenas arquivos da entrada da competição ou de um Dataset;
+- a execução inteira cabe no limite da competição (competições com prêmio atualmente permitem 540 minutos de CPU);
+- `telvax check examples/kaggle/submission.tvx` e `telvax fmt --check examples/kaggle/submission.tvx`
+  passam, para que o programa continue compilando conforme a linguagem evolui.
+
+O objetivo de usar um compilador aqui não é, por si só, uma melhor pontuação no ranking: é que um vazamento de
+alvo ou uma divergência de esquema entre treino e serviço falha antes da execução, em vez de produzir uma
+submissão plausível e errada.
+
+### O compilador como verificação de vazamento
+
+Um notebook pode colocar o alvo entre as features e ainda imprimir uma pontuação de validação perfeita. O Telvax
+se recusa a ajustar nessa situação: `std.ml.Features.fit(train, target, numeric, categorical)` recebe o alvo como
+argumento separado e dá erro quando ele também aparece em `numeric` ou `categorical`. Os dois programas em
+`examples/kaggle/leakage-demo/` mostram a diferença sobre o mesmo CSV:
+
+```sh
+telvax run examples/kaggle/leakage-demo/no-leak.tvx main   # imprime a AUC honesta
+telvax run examples/kaggle/leakage-demo/leak.tvx main      # falha: alvo também dado como feature
+python3 examples/kaggle/leakage-demo/check.py ./target/release/telvax
+```
+
+O script de verificação afirma os dois resultados, então a demonstração não pode se tornar silenciosamente um
+no-op. A mesma garantia vale no momento da predição: `Features.transform` lê apenas as colunas de features, e
+`std.model.save` guarda as etapas ajustadas com o modelo, então uma predição servida não pode pular nem alterar o
+pré-processamento.
