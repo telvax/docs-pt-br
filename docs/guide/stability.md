@@ -1,6 +1,34 @@
-> Traduzido de [telvax/telvax@0524f5d](https://github.com/telvax/telvax/commit/0524f5db55c7dfdef801ffd31e3feb8eb2f30719) (`docs/guide/stability.md`).
+> Traduzido de [telvax/telvax@94d3c4f](https://github.com/telvax/telvax/commit/94d3c4f66bf8fcc1f3f4bbd556827c6e55a4dc02) (`docs/guide/stability.md`).
+
+## Branches e lançamentos
+
+O Telvax usa três branches de longa duração, com portões de CI progressivamente mais caros para que o trabalho
+cotidiano seja rápido:
+
+| Branch | Portão | Finalidade |
+|---|---|---|
+| `develop` | formatação + `cargo check` (alguns minutos) | trabalho cotidiano; mescle PRs pequenos aqui |
+| `pre-release` | o portão rápido completo, mais jobs lentos em cada push | integração e pré-releases `-rc.N` |
+| `main` | fila de merge (CI completo sobre o resultado mesclado) | apenas lançamentos estáveis |
+
+Promova de `develop` para `pre-release` com um PR quando um grupo de mudanças estiver pronto para testes reais.
+Corte uma pré-release a partir de `pre-release` com `scripts/cut-prerelease.sh 1.1.0-rc.1` (ou **Actions →
+Pre-release → Run workflow** quando esse workflow estiver no branch padrão). Isso compila e publica binários de
+teste; `releases/latest` continua no lançamento estável. Instale um com:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/telvax/telvax/main/scripts/install.sh | sh -s -- 1.1.0-rc.1
+```
+
+Todo domingo às 23:00 de Brasília (segunda-feira, 02:00 UTC), um workflow abre um PR de `pre-release` → `main` se
+houver mudanças e o coloca na fila de merge. Ele não faz nada quando os branches são iguais, então a fila não é
+usada sem necessidade. O lançamento estável semanal roda segunda-feira às 07:00 UTC (04:00 de Brasília), depois
+desse merge. Um PR ainda pode ser promovido manualmente a qualquer momento abrindo o mesmo PR e enfileirando-o.
 
 # Estabilidade da sintaxe
+
+Esta página é sobre a linguagem. O que mais a 1.0 mantém (a linha de comando, as saídas JSON, os arquivos, as
+plataformas) está em [o que a 1.0 promete](https://github.com/telvax/telvax/blob/main/docs/guide/compatibility.md).
 
 Um programa que funciona hoje continua funcionando. A sintaxe é agrupada em **edições**. A única edição até agora
 é a `2026`, e a sua sintaxe está congelada: a partir da versão que contém esta página, um programa escrito na
@@ -20,6 +48,12 @@ edição 2026 é aceito por todo Telvax posterior que leia a edição 2026.
 * **As mensagens de erro não fazem parte dela.** O texto de um diagnóstico, os avisos do lint e a saída de
   `telvax fmt` para código que o formatador rejeitava antes podem mudar. O formatador não muda o
   layout de um programa que já está formatado.
+* **A formatação é idempotente, e as configurações são locais a um pacote.** `telvax fmt` pode quebrar uma linha
+  depois de `[fmt] max-width` em `telvax.toml`, em uma vírgula dentro de `()`, `[]` ou `{}` onde uma quebra de
+  linha não é sintaxe, e pode escrever literais de texto com o `quote` configurado. Nada disso muda o significado
+  de um programa, e formatar um arquivo já formatado não muda nada: `fmt --check` sobre um programa congelado
+  continua passando com os padrões. Alterar uma configuração `[fmt]` reformata o código de propósito, então um
+  pacote que quer uma largura menor executa `telvax fmt` uma vez e faz commit do resultado.
 
 ## O que não é prometido
 
@@ -41,11 +75,11 @@ version = "0.1.0"
 edition = "2026"
 ```
 
-* Sem a linha, o pacote é lido como a edição mais recente que o compilador conhece.
+* Sem a linha, o pacote é lido como a edição estável mais recente (`2026`), nunca como uma prévia.
   `tvpm new` a escreve, então um pacote novo já nasce fixado.
 * Uma edição que o compilador não conhece é um erro que lista as que ele conhece e manda atualizar o
   Telvax se o pacote for mais novo.
-* Um arquivo solto, sem `telvax.toml`, é lido como a edição mais recente.
+* Um arquivo solto, sem `telvax.toml`, é lido como a edição estável mais recente.
 
 ## Uma nova edição
 
@@ -60,9 +94,29 @@ e não na existente:
 4. Por quanto tempo uma edição antiga continua suportada é decidido quando a segunda edição é proposta; remover
    uma é uma mudança `feat!:` à parte.
 
+## Formas obsoletas
+
+Uma forma que uma edição posterior remove é **obsoleta (deprecated)** primeiro: `telvax check` e o servidor de
+linguagem a relatam como um aviso que diz o que escrever em vez dela e qual edição a remove, e
+`telvax check --deny-warnings` a transforma em erro. Uma forma permanece obsoleta, com o seu aviso, por pelo
+menos uma release minor antes de uma edição a remover, e na edição para a qual foi escrita continua funcionando
+enquanto essa edição for suportada.
+
+## A edição de prévia
+
+`2027-preview` é um ensaio da próxima edição, lido apenas por um pacote que o peça
+(`edition = "2027-preview"`): um arquivo sem `telvax.toml` e um pacote sem a linha continuam sendo lidos como
+2026. Ela não é estável: pode mudar, ou desaparecer se a próxima edição não for desejada, e então o seu diretório
+é apagado enquanto o código e os testes que provaram o mecanismo permanecem. A sua única diferença em relação à
+2026: `std.string` não existe, e as suas funções (`join`, `slice`, `repeat`) estão em `std.text`, onde a 2026
+também as tem. Na 2026, `std.string` ainda funciona, com um aviso de obsolescência.
+
+`telvax migrate` reescreve um programa 2026 para ela (veja a referência da linha de comando), e
+`tests/editions/2027-preview/` tem os seus programas congelados, com um `telvax.toml` que nomeia a edição.
+
 ## O que existe hoje
 
-Pronto: a linha `edition` e a sua verificação, os programas congelados e o teste que os protege, e esta
-página. Ainda não pronto: uma segunda edição (então a leitura de duas edições não foi testada), avisos para formas
-obsoletas, e um comando `telvax migrate` dentro do binário `telvax`. A ferramenta `telvax-migrate`
-converte a antiga sintaxe no estilo Rust e ainda é um programa separado, que será removido.
+Pronto: a linha `edition` e a sua verificação, duas edições lidas pelo compilador, pelo servidor de linguagem e
+pelo formatador (`2026` e `2027-preview`, escolhidas pelo pacote), os programas congelados de cada uma e o teste
+que os protege, avisos de obsolescência, `telvax migrate` no binário, e esta página. A ferramenta
+`telvax-migrate` converte a antiga sintaxe no estilo Rust e ainda é um programa separado, que será removido.

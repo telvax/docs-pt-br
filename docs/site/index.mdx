@@ -1,6 +1,6 @@
 ---
 title: Telvax
-description: "Traduzido de telvax/telvax@1b9bb66 (site/src/content/docs/index.mdx). Uma linguagem compilada e estaticamente tipada para dados, pipelines de ML e serviços de IA."
+description: "Traduzido de telvax/telvax@94d3c4f (site/src/content/docs/index.mdx). Uma linguagem compilada e estaticamente tipada para dados, pipelines de ML e serviços de IA."
 template: splash
 hero:
   title: telvax
@@ -20,7 +20,7 @@ hero:
       icon: external
 ---
 
-{/* Traduzido de telvax/telvax@1b9bb6680ccb6c276769f583cb9bd0100730325e (site/src/content/docs/index.mdx). */}
+{/* Traduzido de telvax/telvax@94d3c4f66bf8fcc1f3f4bbd556827c6e55a4dc02 (site/src/content/docs/index.mdx). */}
 
 ```telvax
 import std.ai.embeddings.OllamaEmbedder
@@ -60,15 +60,9 @@ fn handle(payload: QueryPayload) -> Result[Tensor[f32, 768], Status]:
 curl -fsSL https://raw.githubusercontent.com/telvax/telvax/main/scripts/install.sh | sh
 ```
 
-Nada se abre quando termina: o Telvax é uma ferramenta de linha de comando, sem janela e sem app. O script coloca
-`telvax` e `tvpm` em `~/.telvax/bin` e, no macOS e no Linux, não altera o seu `PATH`, então adicione a pasta e confira:
+Depois abra um novo terminal e execute `telvax --version`. O Telvax é uma ferramenta de linha de comando: nada se abre. Os
+requisitos, as opções, a atualização e a remoção estão em [Instalação](guide/install/).
 
-```sh
-export PATH="$HOME/.telvax/bin:$PATH"
-telvax --version
-```
-
-Se não houver binário para o seu sistema, o script compila a partir do código-fonte (precisa do [Rust](https://rustup.rs)).
 No Windows, use o PowerShell:
 
 ```powershell

@@ -1,4 +1,4 @@
-> Traduzido de [telvax/telvax@1c88355](https://github.com/telvax/telvax/commit/1c883558b98a024149553d2ba5265f075fc553be) (`docs/guide/tour.md`).
+> Traduzido de [telvax/telvax@94d3c4f](https://github.com/telvax/telvax/commit/94d3c4f66bf8fcc1f3f4bbd556827c6e55a4dc02) (`docs/guide/tour.md`).
 
 # Um tour pelo Telvax
 
@@ -31,12 +31,19 @@ fn main() -> i32:
 
 * Um `let` fora de uma função pode ser escrito em maiúsculas (`MAX_TEXTS`), e seus métodos e campos funcionam como em qualquer nome.
 * `let x = 1` cria um nome que não pode mudar; `var x = 1` cria um que pode (`x += 1`).
-  `let x: Int = 1` escreve o tipo. A última expressão de uma função é o seu valor, então
+  `x = 1` declara uma nova vinculação e `var x = 1` uma que muda depois; `let x: Int = 1` escreve
+  o tipo. A última expressão de uma função é o seu valor, então
   `return` só é necessário para sair antes.
 * Os tipos começam com maiúscula, como os tipos que você mesmo escreve: `Int` (64 bits), `Float`
-  (64 bits), `Bool`, `Text`, `List[T]`, `Map[K, V]`, `T?` (um valor ou `None`), `Result[T, E]`,
+  (64 bits), `Bool`, `Text`, `List[T]`, `Map[K, V]`, `Set[T]`, `T?` (um valor ou `None`), `Result[T, E]`,
   `Tensor[T, dims]` e `Table[Row]` (as colunas de uma tabela também podem ser `Date` e `Timestamp`). Quando o tamanho importa: `i8`, `i16`, `i32`, `u8` a `u64`,
   `f32`, `f64`.
+* Uma chave de `Map` — e um elemento de `Set` — pode ser um `Text`, um inteiro, um `Bool`, um enum, uma tupla ou uma
+  struct cujos campos também sejam chaves. `Map[(Int, Int), Int]` conta uma grade, `Map[(Text, Int), Int]` um
+  contador por usuário e dia; eles comparam por valor, não por identidade. `Float` não é chave: `NaN` não seria igual
+  a si mesmo. Um set é escrito como em Python: `let s = {1, 2, 3}`, `let s = set()` para um vazio, ou
+  `{f(x) for x in xs if p(x)}` para uma compreensão; `s.insert(x)`, `x in s`, `a.union(b)` e `for x in s` não precisam
+  de prefixo `std.`.
 * Uma função sem `->` retorna o tipo da sua última expressão: `fn double(x: Int): x * 2` retorna
   um `Int`. Isso vale também para métodos (`fn area(self): self.r * self.r`), e um método que implementa um
   trait retorna o que o trait declara para ele. Escreva o `->` em `main`, nos testes, nos endpoints e nas funções
@@ -45,7 +52,71 @@ fn main() -> i32:
 * Controle de fluxo: `if` / `elif` / `else`, `while`, `for x in items`, `for i in range(n)`,
   `for i in range(a, b)`, `break`, `continue`, `pass` e `return`. `a if cond else b` é uma
   expressão. `and`, `or`, `not`, `in` e `not in` são os operadores.
-* Comentários começam com `#`. Strings usam `"` ou `'`, e `f"..."` interpola `{expr}`.
+* Uma função recursiva para depois de 2000 chamadas aninhadas com um erro de estouro de pilha. Passe
+  `--max-depth N` a `telvax run` / `test` / `profile` / `repl`, ou defina `TELVAX_MAX_DEPTH=N`, para um
+  parser ou uma travessia de árvore que precise de mais; ainda não há otimização de chamadas finais.
+* Comentários começam com `#`. Strings usam `"` ou `'`, e `f"..."` interpola `{expr}`. `"""..."""` abrange
+  várias linhas, e uma string bruta `r"..."` preserva as suas barras invertidas (para expressões regulares).
+* Os escapes de uma string são `\n`, `\t`, `\r`, `\0`, `\\` (uma barra invertida), `\"`, `\'`, `\{` e `\}`, e `\u{e9}`
+  para qualquer caractere Unicode pelo seu código hexadecimal (de uma a seis dígitos). Qualquer outra barra invertida é
+  um erro que a nomeia, então `"\d+"` é recusado: escreva `r"\d+"` ou `"\\d+"`.
+
+## Modo script (RFC 0034)
+
+Um programa de dados pode se ler como um script: sem `let`, `var`, `?` nem declarações de `type`.
+Uma atribuição simples declara uma nova vinculação; dentro de uma função que retorna `Result`, um `Result`
+usado onde se espera o seu tipo `Ok` propaga o erro automaticamente, com a localização da chamada que o
+produziu. Um `?` explícito continua funcionando e é útil quando a propagação deve ficar visível. Fora de
+uma função `Result`, usar um `Result` como o seu valor `Ok` continua sendo um erro de tipo.
+
+```telvax
+fn preprocess(path):  # a cauda `Ok(..)` infere um retorno Result
+    img = image.load(path)  # Result[Image, Text] -> Image, o erro propaga
+    small = image.resize(img, 160, 160)
+    Ok(tensor.to_vec(small))
+
+fn demo():
+    fr = frame.read_csv("data.csv")  # Result[Frame, Text] -> Frame
+    for row in fr.rows():  # List[Value], JSON indexado pelo nome da coluna
+        print(row.get("label").unwrap().as_text().unwrap())
+    Ok(())
+```
+
+Payloads de `@endpoint` podem ser sem tipo ou `Value`: o corpo ainda é validado como JSON, e um campo
+ausente ou do tipo errado é relatado pelo nome. Um payload de struct declarado mantém as suas verificações
+mais fortes. `std.json.stringify` aceita `Frame`, `Value`, `Map` e structs, então um relatório pode ser
+construído dinamicamente. Veja `benchmarks/fruit-classification/classify_script.tvx` para o pipeline
+completo de classificação de frutas escrito assim.
+
+## Operadores
+
+`+`, `-`, `*`, `/`, `//`, `%` e `**` funcionam com números; `and`, `or` e `not` são lógicos sobre `Bool`.
+Para inteiros também há os operadores bit a bit: `&` (and), `|` (or), `^` (xor), `<<` (desloca à
+esquerda), `>>` (desloca à direita) e o unário `~` (complemento). Um deslocamento deve ser de 0 a 63 bits,
+ou é um erro.
+
+```telvax
+fn main() -> Int:
+    let read = 1 << 0
+    let write = 1 << 1
+    let both = read | write
+    print(f"{both} {both & read} {both ^ write} {~read}")
+    both
+```
+
+Do mais forte ao mais fraco: `**`, `-` e `~` unários, `* / // %`, `+ -`, `<< >>`, comparações,
+`== !=`, `&`, `^`, `|`, `not`, `and`, `or`, `??` e `|>`. Um `|` sozinho aqui é OR bit a bit; `|>` é o
+pipeline (um único token), e um padrão de `match` usa `|` para alternativas. `&&` e `||` não são
+operadores do Telvax: escreva `and` e `or`.
+
+Uma operação inteira que não cabe para com `integer overflow`; não há `BigInt`. Para escolher outro
+comportamento, use um método: `x.checked_mul(y)` dá um `Int?` (`None` em caso de estouro),
+`x.wrapping_add(y)` dá a volta no tamanho do inteiro, e `x.saturating_sub(y)` para no seu maior ou menor
+valor. As mesmas três formas existem para `sub`, `mul`, `div` e `rem`.
+
+Ao contrário de Python, o sinal de um resto segue o dividendo e a divisão trunca em direção a zero:
+`-5 % 3` é `-2` e `-7 / 2` é `-3`. A divisão de piso é um operador separado: `7 // 2` é `3`
+(e `-7 // 2` é `-4`).
 
 ## Argumentos nomeados e valores padrão
 
@@ -108,8 +179,48 @@ fn mean_score(t: Table[Row]) -> f32:
     std.tensor.mean(t.score)  # a zero-copy column
 ```
 
+A partir do Python, esses tensores atravessam a fronteira sem cópia. `telvax.tensor(x)` aceita um array NumPy,
+PyTorch ou JAX por `__dlpack__`, PyArrow e Polars por `__arrow_c_array__`, e números simples por
+`__array_interface__`; `telvax.from_dlpack(x)` adota uma cápsula DLPack ou qualquer objeto que a exporte. Na
+saída, `np.asarray(t)` usa `__array_interface__`, enquanto `torch.from_dlpack(t)` e
+`jax.dlpack.from_dlpack(t)` usam a cápsula `__dlpack__` do tensor. Há um único buffer, não dois, então uma
+escrita de um lado fica imediatamente visível do outro.
+
+Uma cápsula exportada mantém o buffer vivo: por padrão é uma cápsula gravável `dltensor_versioned` (uma
+`dltensor` legada, sob pedido, que o NumPy importa como somente leitura); se ninguém a adotar, o seu
+destrutor libera o buffer, enquanto um consumidor que a adota a renomeia para `used_dltensor_versioned` /
+`used_dltensor` e chama o deleter ele mesmo, então o buffer é liberado exatamente uma vez. Uma cápsula
+importada mantém o buffer do produtor vivo até que a última referência do Telvax desapareça, mesmo que o
+produtor descarte o seu array ou a sua cápsula logo após a importação.
+Somente tensores contíguos em C são trocados. Na CPU, uma cápsula `kDLCPU` é adotada como um `Tensor`;
+`__dlpack__(stream=...)` é recusado lá (`BufferError`). Uma cápsula CUDA (`kDLGPU` ou `kDLCUDA`) é adotada
+como um `DeviceTensor`: o ponteiro de dispositivo, formato, dtype e id do dispositivo são mantidos como
+estão, e o tensor gerenciado do produtor se torna um proprietário forte, então o buffer não é copiado para
+o host. `torch.from_dlpack(d)` então recebe o mesmo ponteiro de `DeviceTensor.__dlpack__`, que exporta uma
+cápsula versionada gravável de dispositivo com o id correspondente. Como na CPU, há um único buffer, então
+as escritas são compartilhadas, e o proprietário mantém a memória viva até que tanto o tensor do Telvax
+quanto qualquer consumidor tenham terminado. O Telvax não executa kernels de GPU nem sincroniza streams
+(o `stream` de um consumidor é aceito e ignorado), então a ordenação dos streams é responsabilidade do
+produtor. NumPy e JAX só usam o caminho de CPU; dtypes não suportados, layouts não contíguos, outros tipos
+de dispositivo e `copy=True` em um dispositivo são recusados com erros claros, em vez de copiados pelo host.
+
 `std.table.read_csv(path)`, `read_parquet` e `read_ipc` precisam que o tipo do resultado esteja escrito
 (`let t: Table[Row] = ...`), assim como `std.tensor.zeros()`, `from_vec` e `reshape`.
+
+Para um perfil rápido, parecido com pandas, há um `Frame` dinâmico: `describe()` sobre uma tabela dá um, e
+`to_json` escreve um resumo sem precisar escrever o tipo das linhas. Com `data.csv` no diretório de trabalho:
+
+```telvax ignore
+fn main():
+    let df = read_csv("data.csv")
+    df.describe().to_json("profile.json")
+```
+
+O JSON é um array com um objeto por coluna, na ordem do arquivo, contendo `column`, `rows`, `nulls`
+(as células vazias) e `unique` (os valores distintos não nulos como texto, ordenados). É o mesmo resumo
+que o pandas dá com `len`, `isna().sum()` e `dropna().unique()` em cada coluna. `df` continua sendo uma
+`Table` inferida: escreva `let t: Table[Row] = read_csv(path)` quando um programa precisar das colunas
+tipadas. `std.frame.columns(df)` lista os nomes, e escrever o arquivo precisa da permissão `fs.write`.
 
 Uma tabela tem métodos que mantêm o tipo de suas linhas. Eles não precisam de SQL, então também funcionam no `telvax-lite`:
 
@@ -169,6 +280,94 @@ As funções são `sum` (um `Int` para uma coluna de inteiros, um `Float` para u
 nomes, como em `select`. Uma coluna ou função desconhecida, uma coluna do tipo `T?`, uma soma ou média de texto e uma coluna de
 resultado com nome repetido são erros de compilação. A mesma consulta em SQL continua funcionando; `group_by` também roda no `telvax-lite`.
 
+### Junções e remodelação
+
+`t.left_join(u, on: [...])`, `t.inner_join(u, on: [...])` e `t.right_join(u, on: [...])` juntam duas
+tabelas. `on` é uma lista de nomes de colunas escritos no lugar, presentes nas duas tabelas e do mesmo
+tipo primitivo. O tipo da linha do resultado é calculado a partir dos dois esquemas enquanto o programa é
+verificado: a chave aparece uma vez, depois as outras colunas da primeira tabela e da segunda, em ordem. Uma
+coluna da segunda tabela é `T?` depois de um left join, e uma coluna da primeira é `T?` depois de um right
+join, porque uma linha pode não ter correspondência. Uma chave nula nunca combina, como em SQL.
+
+```telvax
+type Order:
+    id: Int
+    region: Text
+    units: Int
+
+type Region:
+    region: Text
+    manager: Text
+
+fn with_manager(t: Table[Order], u: Table[Region]) -> Table[{id: Int, region: Text, units: Int, manager: Text?}]:
+    t.left_join(u, on: ["region"])
+
+fn only_matched(t: Table[Order], u: Table[Region]) -> u64:
+    t.inner_join(u, on: ["region"]).len()
+```
+
+Quando um nome diferente da chave aparece nas duas tabelas, passe um sufixo (um texto escrito no lugar) ou
+renomeie a coluna antes: `t.left_join(u, on: ["region"], "_right")` chama a coluna `units` da direita de
+`units_right`. Sem ele, é um erro de compilação que nomeia a coluna. As junções se compõem com `select`,
+`group_by`, `filter` e os outros métodos de tabela, e não precisam de string SQL.
+
+`t.pivot(index, column, values, categories)` transforma uma tabela longa em larga: uma linha por valor do
+índice e uma coluna `category_value` para cada categoria e coluna de valores, todas `T?` porque um valor do
+índice pode não ter todas as categorias. `t.melt(ids, values, variable, value_name)` faz o oposto, uma linha
+por linha de entrada e coluna de valores. Todos os nomes são escritos no lugar, então o tipo da linha do
+resultado não precisa de anotação além da mostrada aqui:
+
+```telvax
+type Sale:
+    quarter: Text
+    region: Text
+    units: Int
+
+type Wide:
+    quarter: Text
+    north: Int?
+    south: Int?
+
+fn wide(t: Table[Sale]) -> Table[{quarter: Text, north_units: Int?, south_units: Int?}]:
+    t.pivot("quarter", "region", ["units"], ["north", "south"])
+
+fn long(t: Table[Wide]) -> Table[{quarter: Text, region: Text, units: Int?}]:
+    t.melt(["quarter"], ["north", "south"], "region", "units")
+```
+
+Duas linhas com o mesmo índice e categoria, uma categoria desconhecida, tipos de valores misturados e um
+nome de resultado já ocupado são erros, como em `select`.
+
+Trabalhar com séries temporais continua tipado: `rolling`, `rolling_by` e `resample` passam uma lista das
+linhas da janela a um redutor e colocam o resultado em uma coluna nomeada. O tipo da coluna é calculado a
+partir do redutor, e uma linha sem janela completa fica nula, então a coluna do resultado é `V?`:
+
+```telvax
+type Reading:
+    at: Timestamp
+    temp: f64?
+
+fn rolling_total(t: Table[Reading]) -> Table[{at: Timestamp, temp: f64?, total: f64?}]:
+    t.rolling("total", 7, ws => ws.map(r => r.temp.unwrap_or(0.0)).sum())
+
+fn daily(t: Table[Reading]) -> Table[{at: Timestamp, total: f64}]:
+    t.resample_in_zone("at", "1d", "total", "America/New_York", ws => ws.map(r => r.temp.unwrap_or(0.0)).sum())
+```
+
+`rolling_by("total", "at", std.time.duration(86400.0), f)` pega, em vez disso, as linhas em `(t - duration, t]`.
+`resample` lê uma coluna `Date` ou `Timestamp`, que precisa estar ordenada (caso contrário a chamada é um erro
+que nomeia a coluna e o `sort_by` a usar). O seu intervalo é um número e uma unidade: `s`, `m`, `h`, `d`, `w`,
+`mo` (`M` também significa meses). `resample_in_zone` recebe uma zona IANA: os seus intervalos seguem o
+relógio local lá, então um dia sobre uma mudança de horário de verão tem 23 ou 25 horas; um horário ambíguo
+toma a sua primeira ocorrência e um inexistente é um erro, como em `std.time`. O resultado traz o início do
+intervalo e o valor reduzido.
+
+`shift("temp", 1)` desloca a coluna uma linha para baixo e `diff("temp", 1)` subtrai o valor de uma linha
+atrás; ambos deixam nulos no início, então a coluna precisa ser `f64?` para guardá-los. Um nulo em qualquer
+lado de um `diff` dá nulo. `cum_sum` mantém um nulo nulo e não o soma ao total acumulado; `rank` dá a
+posição do valor começando em 1 entre os não nulos, com empates recebendo o menor rank (`method="min"` do
+pandas). O resample com DST e as operações por linha foram conferidos com pandas 3.1.2 sobre a mesma entrada.
+
 Uma coluna do tipo `T?` pode ter valores vazios: `temp: f64?` lê células vazias de CSV, nulos do Parquet e
 `None` de `from_rows` como `None`, e `t.temp` passa a ser uma `List[f64?]` (não um tensor). Uma coluna sem `?`
 que encontra um valor vazio é um erro que nomeia a coluna e diz para escrever `?`.
@@ -185,8 +384,14 @@ fn warm(t: Table[Reading]) -> Table[Reading]:
 `Date` e `Timestamp` são tipos de coluna para datas e horas. Na tabela eles são `Date32` e
 `Timestamp(µs, UTC)` do Arrow, então Parquet, SQL e PyArrow veem datas de verdade. No programa um valor é um `Text` em ISO-8601:
 `"2026-10-17"` e `"2026-10-17T16:53:03Z"`. `from_rows` e o CSV aceitam qualquer deslocamento (`+02:00`) e guardam em UTC; um
-texto que não é uma data é um erro que diz para escrever `YYYY-MM-DD`. Ainda não há aritmética de datas: compare
-o texto, ordene a tabela ou use SQL.
+texto que não é uma data é um erro que diz para escrever `YYYY-MM-DD`. `std.time.date` e `std.time.datetime`
+constroem esses textos, as partes (`year`, `month`, `day`, `hour`, `minute`, `second`, `weekday`) os leem, e
+`add_days` faz aritmética de datas; `std.time.zone_offset`, `in_zone`, `from_zone` e `add_days_in_zone`
+trabalham em zonas IANA com regras de horário de verão. Os operadores seguem as mesmas regras: `day + 1`
+soma dias inteiros a uma `Date`, `t + d` e `t - d` deslocam um `Timestamp` por uma `Duration` e mantêm o seu
+tipo, duas durations somam, subtraem e comparam como valores, e datas e timestamps comparam como os seus
+textos ISO. Misturar tipos (como `Date + Duration`) é um erro. O texto continua comparando e ordenando como
+antes, e SQL funciona nas colunas.
 
 ```telvax
 type Event:
@@ -196,6 +401,12 @@ type Event:
 
 fn latest(t: Table[Event]) -> Table[Event]:
     t.sort_by_desc("day").head(1)
+
+fn next_day(day: Date) -> Date:
+    day + 1
+
+fn later(at: Timestamp, wait: std.time.Duration) -> Timestamp:
+    at + wait
 ```
 
 `std.table.read_ipc(path)` e `write_ipc(table, path)` leem e escrevem um arquivo Arrow IPC (Feather v2), que PyArrow,
@@ -207,7 +418,34 @@ Uma tabela pode ser cortada em pedaços. `t.split(n)` dá uma `List[Table[Row]]`
 elas compartilham os buffers de `t`, então nada é copiado. `std.table.read_csv_batches(path, n)`,
 `read_parquet_batches` e `read_ipc_batches` leem um arquivo direto nesses pedaços (nenhuma cópia unida do arquivo
 inteiro é feita), e precisam que o tipo do resultado esteja escrito: `let parts: List[Table[Row]] = ...`. Os pedaços ficam todos na
-memória ao mesmo tempo; ainda não existe um leitor que os entregue um de cada vez.
+memória ao mesmo tempo.
+
+Para um arquivo que não cabe na memória, `std.table.lazy_csv(path, n)` e `lazy_parquet(path, n)` o abrem
+sem decodificar um lote. Eles devolvem a mesma `Table[Row]`, com o tipo da linha escrito na anotação.
+`filter`, `map` e `take` acrescentam transformações que rodam um lote por vez e deixam o receptor inalterado.
+Nada é lido até que um resultado seja pedido: `to_rows` dá as linhas, `len` as conta por streaming e
+`collect` as junta em uma única tabela eagerly carregada. Qualquer outra operação de tabela (`head`, `sql`,
+`write_csv`, um gráfico, um ajuste de modelo) força o mesmo caminho de uma tabela eager. O segundo argumento
+é o número de linhas em um lote e deve ser pelo menos 1.
+
+```telvax
+type Row:
+    id: Int
+    region: Text
+    score: f32
+
+fn sample(path: Text) -> List[Row]:
+    let lazy: Table[Row] = std.table.lazy_parquet(path, 65536)
+    lazy.filter(r => r.region == "north").take(100).to_rows()
+
+fn how_many(path: Text) -> u64:
+    let lazy: Table[Row] = std.table.lazy_csv(path, 65536)
+    lazy.len()
+
+fn all_rows(path: Text) -> Table[Row]:
+    let lazy: Table[Row] = std.table.lazy_csv(path, 65536)
+    std.table.collect(lazy)
+```
 
 ```telvax
 type Row:
@@ -227,6 +465,32 @@ fn total_score(path: Text) -> f32:
 `grpc+tls://host:port` para TLS. Os dois precisam da permissão `net` e de uma build com a feature `flight`
 (`cargo install telvax --features flight`); os binários publicados não a incluem, e sem ela eles informam
 isso. Há apenas um cliente, não um servidor Flight.
+
+## Busca vetorial com um armazenamento tipado
+
+`VecStore[D, Row]` mantém embeddings ao lado de uma linha de metadados tipada, localmente e sem serviço.
+`D` é verificado antes de o programa rodar, como em um tensor, e o mesmo vale para o tipo da linha do que
+você insere. `std.vecstore.embed` é o embedder substituto determinístico (768 dimensões); um programa live
+pode passar o vetor de `OllamaEmbedder.embed` em vez dele.
+
+```telvax
+type Doc:
+    title: Text
+    topic: Text
+
+fn retrieve(question: Text) -> List[(f32, Doc)]:
+    let store: VecStore[768, Doc] = std.vecstore.new(768, "cosine")
+    store.insert(std.vecstore.embed("Telvax types tensor shapes"), Doc(title: "types", topic: "lang"))
+    store.insert(std.vecstore.embed("A vector store keeps embeddings"), Doc(title: "rag", topic: "rag"))
+    let q: Tensor[f32, 768] = std.vecstore.embed(question)
+    store.search(q, 2, d => d.topic == "rag")
+```
+
+`search` dá pares `(score, Row)`, do mais próximo ao mais distante, com empates na ordem de inserção, então o
+resultado é repetível. `store.remove(id)` remove o id que `insert` deu; `store.len()`, `store.dim()` e
+`store.metric()` leem o armazenamento de volta. `store.save(path)` escreve um arquivo safetensors e
+`let s: Result[VecStore[768, Doc], Text] = std.vecstore.load(path)` o lê. `cosine`, `dot` e `l2` também
+estão disponíveis como funções simples sobre dois valores `Tensor[f32, D]`.
 
 ## Endpoints HTTP
 
@@ -301,7 +565,7 @@ cheio, esquece uma entrada `ttl_seconds` depois de ela ser gravada, e é compart
 `stored_at` e a remoção manual não são necessárias:
 
 ```telvax ignore
-let cache = std.cache.new(10000, 300.0)
+let cache: Cache[Text, Scores] = std.cache.new(10000, 300.0)
 
 fn lookup(text: Text) -> Scores?:
     cache.get(text)
@@ -310,8 +574,9 @@ fn remember(text: Text, scores: Scores):
     cache.set(text, scores)
 ```
 
-`get`, `set`, `remove(key)`, `clear()` (quantas entradas ele tinha) e `len()`. As chaves são `Text`. Os valores ainda não têm o tipo verificado:
-`get` devolve uma opção do que foi guardado. O limite é mantido por shard (um cache de 10.000 entradas tem 16 shards), então a
+`get`, `set`, `remove(key)`, `clear()` (quantas entradas ele tinha) e `len()`. As chaves são `Text`. A anotação
+`Cache[Text, Scores]` dá o tipo dos valores: `set` os verifica e `get` devolve um `Scores?`. Sem ela, os
+valores não são verificados e `get` devolve uma opção do que foi guardado. O limite é mantido por shard (um cache de 10.000 entradas tem 16 shards), então a
 entrada que sai é a menos usada recentemente do seu shard.
 
 Um endpoint responde `200` com o valor em JSON. Para escolher o status ou acrescentar cabeçalhos, retorne uma `Response`:
@@ -439,6 +704,10 @@ fn lookup(key: Text) -> Text?:
 `--cors "*"`, `--rate-limit 100/min` e `--security-headers` põem as proteções usuais em volta de cada resposta
 sem um proxy reverso. Os detalhes estão na [referência da linha de comando](https://github.com/telvax/telvax/blob/main/docs/reference/cli.md).
 
+Enquanto você escreve o serviço, `telvax serve app.tvx --watch` reinicia o servidor, na mesma porta, cada vez que você salva
+um arquivo do programa. Se a nova versão tem erros, eles são impressos e o servidor antigo continua respondendo. `on_start`
+roda de novo, e o que o servidor antigo guardava na memória se perde.
+
 Um contador pode ter rótulos, um `Map[Text, Text]`: `std.metrics.count("jobs_total", {"status": "done"})` é listado como
 `jobs_total{status="done"}`, com `by` como terceiro argumento. O nome é feito de letras, dígitos, `_` e `:`, um contador tem no máximo
 1.000 conjuntos de rótulos (então um rótulo não deve ser feito do que um usuário envia), e `--process-time-header` acrescenta
@@ -533,7 +802,12 @@ from mathx.vec import dot  # dependency `mathx`, file vec.tvx
 Um `let` de nível superior é importado do mesmo jeito (`from settings import LIMIT`); é um único valor para o programa inteiro, então uma
 `List` ou `Map` alterada em um módulo é alterada em todos. `import util.clamp` traz o mesmo nome. Um nome pode ser renomeado com `as`:
 `from util import clamp as limit`, `import util.clamp as limit`, `from std.text import trim as strip`.
-Nomes de `std` não precisam de import: `std.text.trim(s)`. Um módulo não é um nome: `import util` é um erro
+Nomes de `std` não precisam de import: `std.text.trim(s)`. Eles também podem ser trazidos pelos seus nomes
+curtos: `from std.time import now, duration` importa dois nomes, e `use std.text.*` importa todos os itens
+públicos de um módulo. Ambos mantêm o caminho completo no HIR, então um diagnóstico, uma dica ao passar o
+mouse ou um profile mostra `std::time::now` mesmo que o programa tenha escrito `now()`. Um nome curto tem
+um só significado: um nome importado de dois lugares, ou também vinculado como local, é um erro que nomeia
+as duas origens (RFC 0039). Um módulo não é um nome: `import util` é um erro
 que manda escrever `from util import name`.
 
 ```sh
@@ -621,11 +895,11 @@ telvax serve app.tvx --live --allow net,env
 
 | Palavra | Permite |
 |---|---|
-| `fs.read` | `std.fs.read`, `std.fs.exists`, `std.fs.list_dir`, `std.fs.walk`, `read_csv`, `read_parquet`, `read_ipc` e as suas formas `_batches` |
-| `fs.write` | `std.fs.write`, `std.fs.create_dir`, `std.fs.remove`, `write_csv`, `write_parquet`, `write_ipc` (`std.fs.copy` precisa de `fs.read` e `fs.write`) |
+| `fs.read` | `std.fs.read`, `std.fs.read_bytes`, `std.fs.exists`, `std.fs.list_dir`, `std.fs.walk`, `read_csv`, `read_parquet`, `read_ipc` e as suas formas `_batches` |
+| `fs.write` | `std.fs.write`, `std.fs.write_bytes`, `std.fs.create_dir`, `std.fs.remove`, `write_csv`, `write_parquet`, `write_ipc` (`std.fs.copy` precisa de `fs.read` e `fs.write`) |
 | `fs` | `fs.read` e `fs.write` |
 | `env` | `std.env.get` |
-| `net` | os clientes Ollama, OpenAI e PostgreSQL, com `--live`, e `read_flight` / `write_flight` |
+| `net` | os clientes Ollama, OpenAI e PostgreSQL, com `--live`, `read_flight` / `write_flight` e `std.http.client` (`get`, `post`, ...), que envia a requisição de forma live ou não |
 | `all`, `none` | tudo, nada |
 
 Uma chamada não permitida interrompe o programa e diz qual palavra acrescentar:
@@ -942,6 +1216,24 @@ Esses métodos rodam no interpretador; o backend nativo ainda só tem `len` e `i
 `std.random.int(1, 6)` um número inteiro de 1 a 6, ambos incluídos. Eles vêm do sistema operacional, então um id serve
 para nomear um job cujo resultado só o seu dono deve ler. Não precisam de permissão, e não há semente.
 
+Quando um programa precisa dar os mesmos números toda vez (uma amostra, uma divisão em treino e teste), use um
+gerador com semente: a mesma semente dá os mesmos números, em toda máquina e em todo release.
+
+```telvax
+fn main():
+    let g = std.random.Generator.new(42)
+    print(f"{g.int(1, 6)}")
+    print(f"{g.float()}")
+    print(f"{g.shuffle([1, 2, 3, 4])}")
+    print(f"{g.sample(["a", "b", "c"], 2)}")
+    print(g.choice(["x", "y"]))
+```
+
+`g.shuffle(items)` é uma nova lista em ordem aleatória, `g.sample(items, n)` são `n` itens distintos e
+`g.choice(items)` é um. O algoritmo é xoshiro256** e é fixo, então não muda em um release posterior; os
+números não são os que o NumPy dá para a mesma semente. Um gerador não serve para segredos: mantenha `uuid`
+para eles.
+
 ## Valores opcionais, maps e funções pequenas
 
 ```telvax
@@ -966,6 +1258,11 @@ fn demo(text: Text) -> Int:
   anotação de tipo, e tem `insert`, `get`, `remove`, `contains_key`, `len`, `is_empty`, `keys` e
   `values`. Como `List`, as cópias compartilham as mesmas entradas. As chaves são mantidas em ordem; objetos JSON usam
   chaves de string.
+* JSON cuja forma só é conhecida enquanto o programa roda é lido em `std.json.Value`
+  (`let v: Result[Value, Text] = std.json.parse(text)`, depois de `from std.json import Value`): `get(key)`, `at(i)`,
+  `as_text()`, `as_float()`, `as_int()`, `kind()`, `keys()` e `values()` o leem, e `std.table.from_json(records)`
+  transforma uma lista de objetos em uma tabela tipada, convertendo `"12.5"` em `Float` ou `12` em `Text` conforme o
+  tipo da linha.
 * `List` também tem `sort` (números, strings, bools) e `reverse`; `Text` tem `chars` e `lines`.
 * Funções são valores. O tipo de uma é escrito como um cabeçalho sem o nome:
   `(Int, Int) -> Int`, `() -> Text`, `(Int) -> ()` para uma que não retorna nada. Um nome pode guardar uma

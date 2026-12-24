@@ -1,4 +1,4 @@
-> Traduzido de [telvax/telvax@1e3cb31](https://github.com/telvax/telvax/commit/1e3cb318a8ca48be7bb78dea5ac1e8a1db835cc0) (`CONTRIBUTING.md`).
+> Traduzido de [telvax/telvax@94d3c4f](https://github.com/telvax/telvax/commit/94d3c4f66bf8fcc1f3f4bbd556827c6e55a4dc02) (`CONTRIBUTING.md`).
 
 # Como contribuir com o Telvax
 

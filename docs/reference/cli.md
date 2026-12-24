@@ -1,4 +1,4 @@
-> Traduzido de [telvax/telvax@4c5a64d](https://github.com/telvax/telvax/commit/4c5a64ddd71f1b78a06434638f6d7ef77a6be530) (`docs/reference/cli.md`).
+> Traduzido de [telvax/telvax@94d3c4f](https://github.com/telvax/telvax/commit/94d3c4f66bf8fcc1f3f4bbd556827c6e55a4dc02) (`docs/reference/cli.md`).
 
 # Linha de comando
 
@@ -9,29 +9,50 @@ versão e `telvax --help` imprime a lista abaixo. `telvax doctor` diz o que o bu
 
 ```text
 usage:
-  telvax check [--json] [file.tvx...]                       no file: the package in this directory
+  telvax check [--json] [--deny-warnings] [file.tvx...]     no file: the package in this directory
   telvax lint <file.tvx> [--allow|--warn|--deny rule]... [--deny-warnings] [--list-rules]
-                                                            unused variables and functions, unreachable cases
+                                                            lint rules; `--list-rules` shows them all
   telvax fmt [--check] [--diff] [file.tvx|dir]...             format in place (`-` reads stdin; no path: this directory)
+  telvax migrate [--check] [file.tvx|dir]...                rewrite a program to the next edition (2027-preview)
   telvax schema <file.csv|.parquet|.arrow> [--name Row]      the `type` for the columns of a data file
   telvax doc [--public] [-o out.md] [file.tvx|dir]...      Markdown reference from the types, signatures and `#` comments
-  telvax test [file.tvx|dir] [name] [--allow list] [--coverage] [--fail-under N]
+  telvax test [file.tvx|dir] [name] [--allow list] [--max-depth N] [--coverage] [--fail-under N]
                                                             run the `test_*` functions (a directory: `test_*.tvx`, `*_test.tvx`)
-  telvax run <file.tvx> [function] [args...] [--allow list] [--quantize int8|int8-channel|int4-channel] [--device gpu]
-  telvax profile <file.tvx> [function] [args...] [--allow list] [--top N] [--json f] [--collapsed f] [--speedscope f]
+  telvax run <file.tvx> [function] [args...] [--allow list] [--max-depth N] [--quantize int8|int8-channel|int4-channel] [--device gpu]
+  telvax profile <file.tvx> [function] [args...] [--allow list] [--max-depth N] [--top N] [--json f] [--collapsed f] [--speedscope f]
                                                             time per function, line and std operation, and memory
+  telvax infer <dir> --prompt <text> [--max-new-tokens N] [--temperature F] [--top-p F] [--top-k K] [--seed N]
+                                                            local HF Qwen2/Llama decoding (CPU)
+  telvax chat <dir> [--max-new-tokens N] [--temperature F] [--top-p F] [--top-k K] [--seed N]
+                                                            interactive local decoding over `infer`
+  telvax finetune --base <dir> --data <jsonl> [--lora r=16,alpha=32,dropout=0.05]
+                  [--quantize nf4] [--targets q_proj,v_proj] [--epochs 2] [--lr 2e-4]
+                  [--batch-size 4] [--grad-accum 4] [--max-seq-len 512] [--seed 0] [--out <dir>]
+                                                            native LoRA/QLoRA SFT on CPU
+  telvax eval --base <dir> [--adapter <dir>] --data <eval.jsonl> [--batch-size 4]
+              [--seed 0] [--warmup 1] [--runs 3] [--quantize nf4] [--out <report.json>]
+                                                            deterministic LLM evaluation
+  telvax new <name> [--lib | --template lib|job|service]    create a project (delegates to `tvpm new`)
+  telvax init                                               initialize a project here (`tvpm init`)
+  telvax add <name>[@req] [--path DIR]                      add a dependency (`tvpm add`)
+  telvax publish                                            publish this package (`tvpm publish`)
+  telvax upgrade [version]                                  update the compiler (`telvaxup` or `telvax self`)
+  telvax env [list|use|install|uninstall|active] [version]  manage installed compiler versions (`telvaxup`)
   telvax doctor                                             what this build can do and how it is set up
-  telvax repl [file.tvx...] [--allow list]                  type definitions, variables and expressions and see the result
+  telvax self update [version] | self uninstall             update or remove what the install script installed
+  telvax repl [file.tvx...] [--allow list] [--max-depth N]  type definitions, variables and expressions and see the result
   telvax dap                                                debug adapter over stdio (breakpoints, stepping, variables)
   telvax lsp                                                language server over stdio
   telvax worker [--listen host:port] [--token T]            run calls for a coordinator
-  telvax serve <file.tvx> [--port N] [--host H] [--seed docs.jsonl] [--live] [--allow list] [--quantize int8|int8-channel|int4-channel] [--device gpu] [--metrics] [--log-format json|text] [--log-level debug|info|warn|error] [--cors origins] [--rate-limit N/min] [--security-headers] [--process-time-header] [--shutdown-wait N] [--error-format telvax|detail] [--watch]
+  telvax serve <file.tvx> [--port N] [--host H] [--seed docs.jsonl] [--live] [--allow list] [--max-depth N] [--quantize int8|int8-channel|int4-channel] [--device gpu] [--metrics] [--log-format json|text] [--log-level debug|info|warn|error] [--cors origins] [--rate-limit N/min] [--security-headers] [--process-time-header] [--shutdown-wait N] [--error-format telvax|detail] [--static DIR] [--watch]
   telvax build --serve <file.tvx> [-o out] [--dockerfile]   single-binary server (+ Dockerfile)
+  telvax build --bundle <file.tvx> [-o out] [--function f] [--dockerfile]
+                                                            single binary that runs `main` (or `f`) with its flags
   telvax jit <file.tvx> <function> [args...]                 (native, needs --features llvm)
   telvax build <file.tvx> [-o out] [--emit exe|obj|llvm-ir|mlir|ptx|stablehlo] [-O 0-3] [--sm sm_80]
                                                     (all but stablehlo need --features llvm)
 
---allow takes a list of fs.read, fs.write, fs, env, net, all, none. Without it everything is allowed.
+--allow takes a list of fs.read, fs.write, fs, env, net, process, all, none. Without it everything is allowed.
 ```
 
 Este bloco é a saída de `telvax --help`, e um teste verifica que ele continua sendo.
@@ -47,10 +68,13 @@ Este bloco é a saída de `telvax --help`, e um teste verifica que ele continua 
 ## Opções que vários comandos compartilham
 
 `--allow lista`
-: As permissões que o programa tem: `fs.read`, `fs.write`, `fs` (as duas), `env`, `net`, `all` ou `none`, separadas por vírgulas
-  (`--allow fs.read,net`). Uma função que precisa de uma permissão que não foi dada é interrompida com um erro. Sem `--allow`,
+: As permissões que o programa tem: `fs.read`, `fs.write`, `fs` (as duas), `env`, `net`, `process`, `all` ou `none`, separadas por vírgulas
+  (`--allow fs.read,net`). Uma função que precisa de uma permissão que não foi dada é interrompida com um erro. `telvax serve` e o playground nunca concedem `process`, então uma requisição não pode iniciar um programa no host. Sem `--allow`,
   tudo é permitido. Aceita pelos comandos `run`, `test`, `profile`, `repl` e `serve`. (`lint` tem o seu próprio
   `--allow regra`, veja abaixo.)
+
+`--max-depth N`
+: Quão profundas as chamadas podem ir antes de o interpretador relatar um estouro de pilha. O padrão é 2000; `TELVAX_MAX_DEPTH=N` também o define, o que vale igualmente para um binário feito por `telvax build --bundle` ou `--serve`. A pilha nativa cresce sob demanda, então um número maior é seguro; não há otimização de chamadas finais. Aceita pelos comandos `run`, `test`, `profile`, `repl` e `serve`.
 
 `--quantize int8 | int8-channel | int4-channel | none`
 : Executa os produtos de matrizes `f32` com aritmética de inteiros. Veja a seção Quantização do [tour](../guide/tour.md). Aceita pelos comandos `run`, `serve` e `build`.
@@ -78,12 +102,30 @@ Verifica um arquivo e depois relata o código que não é usado: variáveis, fun
 tabela `[lint]` de `telvax.toml` e depois das opções `--allow regra`, `--warn regra` e `--deny regra`.
 `--deny-warnings` faz um aviso falhar o comando.
 
+As três regras originais (`unused-variable`, `unused-function`, `unreachable-case`) emitem aviso por padrão. Outras cinco
+são ativadas explicitamente, para que instalar um Telvax mais novo não faça um projeto existente falhar:
+`shadowed-name`, `unused-import`, `unused-result` (um `Result` cujo valor é descartado), `always-true-comparison` e
+`unnecessary-var` (um `var` que nada reatribui). Escreva `rule = "warn"` ou `rule = "deny"` em `[lint]` para ativar uma.
+
+### `telvax migrate`
+
+Reescreve um programa ou um pacote da edição 2026 para `2027-preview` onde isso pode ser feito mecanicamente: hoje, todo
+`std.string.X` (uma chamada, um `import` e as expressões de f-strings; nunca textos ou comentários) vira `std.text.X`, e a
+linha `edition` do `telvax.toml` do pacote passa a ser `2027-preview`. Ele diz o que mudou, arquivo por arquivo.
+`--check` não escreve nada, diz o que mudaria e falha se algo mudasse, para uma CI. Uma pasta significa todos os arquivos
+`.tvx` dentro dela; nenhum caminho significa o diretório atual. Veja `docs/guide/stability.md`.
+
 ### `telvax fmt`
 
 Reescreve arquivos no único formato que o Telvax tem e imprime `formatted <arquivo>` para cada um que mudou. Uma pasta significa
 todos os arquivos `.tvx` dentro dela; nenhum caminho significa o diretório atual; `-` lê o código da entrada padrão e
 escreve o resultado na saída padrão. `--check` não altera nada e falha se um arquivo mudaria, que é o que um job de
 CI quer. `--diff` mostra o que mudaria.
+
+A tabela `[fmt]` de `telvax.toml` define `max-width` (a coluna a partir da qual uma chamada, lista ou assinatura é quebrada
+nas vírgulas, padrão 200) e `quote` (`preserve`, `double` ou `single`, padrão `preserve`). A quebra só insere quebras de
+linha dentro de `()`, `[]` e `{}`, onde o layout não é sintaxe, e o formatador é idempotente: formatar um arquivo duas vezes
+deixa a segunda passada sem nada a fazer. Uma configuração é lida do `telvax.toml` mais próximo acima de cada arquivo.
 
 ### `telvax schema`
 
@@ -115,18 +157,95 @@ Chama uma função de um programa: `telvax run app.tvx main` ou apenas `telvax r
 nome da função são os seus argumentos, em ordem. Um parâmetro `Text` recebe a palavra como está; qualquer outro tipo recebe JSON (`3`,
 `true`, `[1, 2]`, `{"a": 1}`). O valor que a função retorna é impresso, a menos que ela não retorne nada.
 
+Um parâmetro também pode ser dado pelo nome, como uma opção em kebab-case: `num_topics` é `--num-topics`, escrito
+`--num-topics 5` ou `--num-topics=5`. As palavras que não são opções vêm primeiro e preenchem os parâmetros em ordem; uma
+opção depois delas nomeia os restantes.
+
+```sh
+telvax run report.tvx main --sample 5000 --num-topics 5 --verbose
+```
+
+Um parâmetro omitido recebe o seu valor padrão, quando ele tem um escrito como literal (`sample: Int = 2000`), e é `None`
+quando o seu tipo é `Int?` ou outro opcional. Um que não tem nenhum dos dois é um erro que nomeia a opção. Um parâmetro `Bool`
+não precisa de valor: `--verbose` é `True`, e `--verbose=false` ou `--verbose false` é `False`. Uma opção desconhecida, uma
+opção dada duas vezes, uma opção sem valor e um valor do tipo errado são erros que dizem qual opção e o que era esperado.
+
+`telvax run report.tvx main --help` (ou `-h`) imprime o comentário `#` escrito logo acima da função, como sua descrição,
+e os parâmetros com os seus tipos e valores padrão, e não executa nada.
+
+O programa pode terminar com um status: `std.process.exit(code)` o interrompe imediatamente com esse código (0 a 255), e uma
+função que retorna um `Err` o encerra com status 1 e o erro na saída de erro padrão. `std.env.args()` dá as palavras depois
+do nome da função, para um programa que as lê por conta própria.
+
 ### `telvax profile`
 
 Executa uma função como `run` e relata para onde foram o tempo e a memória: por função, por linha e por operação de `std`.
 `--top N` limita o relatório às `N` instruções que mais demoraram. `--json arquivo`, `--collapsed arquivo` (para ferramentas de flame graph) e
 `--speedscope arquivo` também escrevem o relatório nesses formatos.
 
+### `telvax new`
+
+Cria uma pasta de projeto com `telvax.toml`, `src/main.tvx` e os arquivos que um novo projeto precisa. Delega a
+`tvpm new`; as formas são `--lib`, `--template lib|job|service` e `<name>`.
+
+### `telvax init`
+
+Inicializa `telvax.toml` no diretório atual (delega a `tvpm init`).
+
+### `telvax add`
+
+Acrescenta uma dependência a `telvax.toml` — `telvax add <name>[@req] [--path DIR]` — e a baixa no próximo
+`telvax check`/`telvax run`. Delega a `tvpm add`.
+
+### `telvax publish`
+
+Publica este pacote em um diretório de registro (delega a `tvpm publish`).
+
+### `telvax upgrade`
+
+Atualiza o compilador instalado. Se `telvaxup` estiver no `PATH`, executa `telvaxup install [version]`;
+caso contrário, executa `telvax self update [version]` no que o script de instalação colocou na máquina.
+
+### `telvax env`
+
+Gerencia as versões instaladas do compilador por meio de `telvaxup`: `telvax env` as lista, e
+`telvax env use|install|uninstall|active [version]` alterna ou inspeciona a versão ativa.
+
+### `telvax infer`
+
+Decodificação local sobre uma pasta de modelo Hugging Face Qwen2/Llama (`--prompt`, `--max-new-tokens`,
+`--temperature`, `--top-p`, `--top-k`, `--seed`), na CPU.
+
+### `telvax chat`
+
+Decodificação local interativa sobre `telvax infer` para uma pasta de modelo, com as mesmas opções de geração.
+
+### `telvax finetune`
+
+Ajuste fino supervisionado nativo LoRA/QLoRA na CPU, sobre uma pasta de modelo base e um conjunto de dados JSONL
+(`--base`, `--data`, `--lora`, `--quantize`, `--targets`, `--epochs`, `--lr`, `--batch-size`,
+`--grad-accum`, `--max-seq-len`, `--seed`, `--out`).
+
+### `telvax eval`
+
+Avaliação determinística de LLM sobre um modelo base (e `--adapter` opcional) e um conjunto de dados JSONL
+(`--batch-size`, `--runs`, `--warmup`, `--quantize`, `--out`).
+
 ### `telvax doctor`
 
-Imprime a versão, as edições de sintaxe que ele lê, o que este build consegue fazer (`tables`, serviços live, GPU, backend
-nativo) e as variáveis de ambiente que importam (`TELVAX_LIVE`, `OLLAMA_HOST`, `OPENAI_API_KEY`,
-`TELVAX_WORKERS`, `TELVAX_CLUSTER_TOKEN`). Uma chave ou um token é mostrado como `set` ou `not set`, nunca o seu valor. Coloque a
-saída em um relatório de bug.
+Imprime `Telvax Environment Diagnostics`: uma linha `[OK]` ou `[WARN]` para a CLI, o gerenciador de pacotes,
+arquitetura, runtime, biblioteca padrão, registro de pacotes, backend LLVM, gerenciador de versões e `PATH`,
+seguida de `Environment is ready.`. Uma seção `Details` abaixo lista as edições de sintaxe, o que este build
+consegue fazer (`tables`, serviços live, GPU, backend nativo) e as variáveis de ambiente que importam
+(`TELVAX_LIVE`, `OLLAMA_HOST`, `OPENAI_API_KEY`, `TELVAX_WORKERS`, `TELVAX_CLUSTER_TOKEN`). Uma chave ou um
+token é mostrado como `set` ou `not set`, nunca o seu valor. Coloque a saída em um relatório de bug.
+
+### `telvax self`
+
+Para o que `scripts/install.sh` ou `scripts/install.ps1` instalou. `telvax self update` instala o último release
+estável na mesma pasta, mantendo a build (completa ou lite); `telvax self update 1.0.0` instala aquela versão.
+`telvax self uninstall` remove `telvax`, `tvpm` e a linha do `PATH` acrescentada pelo instalador, e nada mais. Um
+programa instalado de outra forma (cargo, um gerenciador de pacotes) fica a cargo dessa ferramenta, e o comando diz isso.
 
 ### `telvax repl`
 
@@ -177,10 +296,30 @@ resposta tem um cabeçalho `x-request-id`, o que o cliente enviou se for curto e
 função pode lê-lo com `req.header("x-request-id")`. Um programa iniciado com `telvax build --serve` aceita as mesmas
 opções, ou `TELVAX_METRICS=1` e `TELVAX_LOG_FORMAT=json`; a opção vence a variável.
 
+A requisição também traz um `traceparent` W3C (Trace Context): o que o cliente enviou, quando válido, ou um novo trace.
+O seu id de trace aparece na linha da requisição (`trace_id=...`, ou `"trace_id"` em JSON) e nas linhas de `std.log`
+escritas enquanto a requisição é atendida, junto com o id da requisição, e `std.http.client` repassa o trace com um span
+próprio, então as linhas de dois serviços Telvax, ou de qualquer serviço que leia `traceparent`, podem ser unidas pelo id
+do trace. A função o lê com `req.header("traceparent")`.
+
+Com `OTEL_EXPORTER_OTLP_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`) definido, os spans vão para esse coletor por
+OTLP/HTTP na sua codificação JSON (`/v1/traces`): um para cada requisição (`GET /items/{n}`, com o método, caminho, rota e
+status, e o motivo de um erro de execução), e um para cada chamada que o programa faz enquanto a atende: `std.http.client`,
+os clientes Ollama e OpenAI e as instruções ao PostgreSQL (com o seu texto). O serviço recebe o nome de `OTEL_SERVICE_NAME`,
+ou do arquivo do programa. Os spans são enviados a cada 2 segundos e quando o servidor para; um coletor que não responde
+os perde com uma linha na saída de erro padrão, e nunca atrasa uma requisição.
+
 Uma função que falha em tempo de execução (um índice fora dos limites, uma divisão por zero) responde `500` com `Internal server error`, nos dois
 formatos de erro, porque a mensagem do interpretador nomeia o interior do programa. A mensagem vai para a saída de erro padrão
 com o id da requisição, como uma linha `error GET /path 500 request_id=...: runtime error: ...` (um objeto JSON com `--log-format json`).
 Uma função que retorna `Err(Status.Internal(message))` continua enviando a sua `message`, porque o programa a escolheu.
+
+`on_error: [report]` no bloco `serve:` nomeia funções escritas `fn report(req: Request, route: Text, message: Text):`
+(ou `-> Result[(), Text]`) que são chamadas com cada um desses erros de execução: a requisição, a rota como declarada (`/items/{n}`)
+e a mensagem que o cliente não vê. Elas são o lugar para enviar um relatório ao Sentry ou a qualquer outro serviço: um pacote
+é uma função, não uma alteração do servidor. Elas rodam na thread da requisição, depois de a resposta ser decidida, então as suas
+linhas de `std.log` têm os ids de trace e de requisição dela; uma que falha é escrita na saída de erro padrão e não muda nada.
+Um erro escolhido pelo programa (`Err(Status....)`) não as chama.
 
 Mais três opções atuam em todas as respostas. `--cors ORIGENS` (`*`, ou origens separadas por vírgulas) permite que uma página de navegador de
 uma origem permitida leia a resposta: ela acrescenta `access-control-allow-origin` e responde um `OPTIONS` de preflight com `204`;
@@ -191,6 +330,14 @@ espera pelas suas requisições e tarefas em segundo plano (30 por padrão). `--
 `x-content-type-options: nosniff`, `x-frame-options: DENY`, `referrer-policy: no-referrer` e `cache-control: no-store`
 às respostas que não os definem. As variáveis são `TELVAX_CORS`, `TELVAX_RATE_LIMIT`, `TELVAX_SECURITY_HEADERS`
 e `TELVAX_TRUST_PROXY`. As contagens do limite de requisições ficam na memória, por processo.
+
+`--static DIR` (ou `static: "public"` no bloco, ou `TELVAX_STATIC`) serve os arquivos de uma pasta, relativa ao
+programa, para os caminhos que nenhum endpoint atende: `GET /app.css` é `public/app.css` e `GET /` é `public/index.html`. As
+rotas do programa e os caminhos que o servidor responde por si (`/healthz`, `/openapi.json`, `/docs`, `/metrics`) vêm
+primeiro. Somente `GET` e `HEAD`; o tipo de conteúdo vem da extensão, com um `etag` e `cache-control: no-cache`, então
+um navegador que já tem o arquivo recebe um `304`. Não há listagem (uma pasta serve o seu `index.html` ou nada), e um
+caminho que sairia da pasta (`..`, um link que aponta para fora dela) é um `404`. Uma pasta que não existe interrompe o
+início. Um servidor feito por `telvax build --serve` não embute a pasta: ele a lê relativa ao diretório onde roda.
 
 Essas opções também podem ser escritas no programa, em um bloco `serve:` do arquivo de entrada:
 
@@ -207,6 +354,8 @@ serve:
     shutdown_wait: 30
     error_format: "detail"
     on_start: [init_db]
+    on_error: [report]
+    static: "public"
 ```
 
 Cada linha é uma das opções acima (`--log-format` é `log_format`), com um valor fixo: `True` ou `False`, um número inteiro
@@ -217,7 +366,8 @@ fica ligada com `1` ou `true`; o valor padrão de uma delas é `1`, `true`, `0` 
 recusaria; uma variável que a opção recusa (`LOG_LEVEL=loud`) interrompe o início com
 `serve: LOG_LEVEL="loud" is not a value of `log_level`: ...`. Nada é convertido: `RATE_LIMIT_PER_MINUTE=100` não é
 `100/min`. `telvax check` relata um nome que não está na lista, um valor do tipo errado ou que a
-opção recusaria, um nome escrito duas vezes, um segundo bloco `serve:` e um bloco em um arquivo que não é o arquivo de entrada. Uma
+opção recusaria, um nome escrito duas vezes e um segundo bloco `serve:`. O bloco de um módulo que o arquivo de entrada importa é
+deixado de fora com um aviso, então um arquivo de teste pode importar o módulo de um serviço e chamar os seus endpoints como funções. Uma
 variável (`TELVAX_METRICS`, ...) vence o bloco, e uma opção vence a variável. `--port`, `--host`, `--live`,
 `--allow`, `--seed`, `--quantize` e `--device` não estão no bloco: dependem de onde o programa roda. Um binário
 de `telvax build --serve` mantém o bloco.
@@ -239,6 +389,16 @@ status de saída é 1. `telvax check` relata um nome que não é uma função, u
 e um nome escrito duas vezes. Uma função pode vir de outro arquivo (`from db import init_db`). Elas não rodam em `telvax run`
 nem em `telvax test`.
 
+### `telvax build --bundle`
+
+`telvax build --bundle app.tvx -o app` escreve um único binário com o programa, os arquivos que ele lê com `std.fs.embed` e o
+interpretador, como `--serve` faz, para um programa que não é um servidor: um job em lote. Ao iniciar, ele executa `main` (ou a
+função nomeada por `--function f`) com os seus argumentos, como `telvax run app.tvx main ...` faria: as opções da função, os
+seus valores padrão, `--help` (com o nome do binário e o comentário acima da função), `--allow` e o status 1 de um `Err`.
+Ele não precisa da árvore de código-fonte: `./app --who you --times 2` funciona de qualquer diretório. `--dockerfile` escreve um
+`Dockerfile` que o compila na imagem publicada e o executa em uma imagem distroless, usando os argumentos de
+`docker run IMAGE ...` como as suas opções.
+
 ### `telvax build --serve`
 
 Cria um único executável que contém o programa e o servidor: `telvax build --serve app.tvx -o app`. Ele copia o
@@ -249,15 +409,19 @@ o endereço, e `TELVAX_LIVE=1` liga `--live`. `app --healthcheck [/caminho]` ped
 contêiner não tem `curl` para isso. `--dockerfile` também escreve um `Dockerfile` para ele ao lado do programa: ele copia o
 diretório inteiro (os outros módulos e os arquivos lidos por `std.fs.embed` precisam estar lá; um `.dockerignore` deixa de fora
 o resto), faz o build a partir de `ghcr.io/telvax/telvax` (ou da imagem em `--build-arg TELVAX_IMAGE=...`) e tem um `HEALTHCHECK`
-que chama `--healthcheck`.
+que chama `--healthcheck`. Ele roda como o usuário `nonroot` da imagem distroless, escrito como o número `65532:65532` para
+que o Kubernetes possa verificar `runAsNonRoot`. [Como publicar um serviço](https://github.com/telvax/telvax/blob/main/docs/guide/deploy.md) leva a imagem ao Docker Compose, AWS Lambda,
+Cloud Run e Kubernetes.
 
 ### `telvax build`
 
 Compila um programa com o backend nativo (LLVM e MLIR), então precisa de um `telvax` compilado com `--features llvm`; os
 binários publicados não são, e `telvax doctor` informa isso. `--emit` escolhe a saída: `exe` (padrão, um programa com o nome do
 arquivo), `obj` (um arquivo objeto), `llvm-ir` e `mlir` (impressos), `ptx` (impresso; `--sm sm_80` escolhe a geração
-da GPU) e `stablehlo` (impresso). `-o` dá o nome do arquivo de saída. `-O 0` a `-O 3` é o nível de otimização
-(padrão 2). `--emit ptx` e `--emit stablehlo` não precisam do backend nativo.
+da GPU), `stablehlo` (impresso) e `device`, que imprime o manifesto de kernels de dispositivo para tensores residentes no
+dispositivo: os kernels e transferências explícitas de que um programa precisa, e a chamada de `std.tensor` que tornou uma
+função não suportada. `-o` dá o nome do arquivo de saída. `-O 0` a `-O 3` é o nível de otimização
+(padrão 2). `--emit ptx`, `--emit stablehlo` e `--emit device` não precisam do backend nativo.
 
 ### `telvax jit`
 
@@ -272,21 +436,45 @@ diretório pai mais próximo que tem um `telvax.toml`. Status de saída: 0 quand
 
 ### Registro
 
-Um registro é um diretório ou uma URL `http(s)://` com o mesmo layout: `index/<nome>.json` tem uma linha JSON para cada versão
-publicada (`name`, `vers`, `deps`, `cksum`, `yanked`) e `packages/<nome>-<versão>.nvpkg` é um tar compactado com gzip contendo
-`telvax.toml`, `src/**/*.tvx` e os arquivos `README.md` e `LICENSE*`, se houver. Qualquer hospedagem de arquivos estáticos serve.
+Um registro é um diretório ou uma URL `http(s)://` com o mesmo layout:
+* `index/<nome>.json` tem uma linha JSON para cada versão publicada (`name`, `vers`, `deps`, `cksum`, `yanked`, e `removed` e
+  `description` quando se aplicam).
+* `packages/<nome>-<versão>.nvpkg` é um tar compactado com gzip contendo `telvax.toml`, `src/**/*.tvx` e os arquivos
+  `README.md` e `LICENSE*`, se houver.
+* `names.json` lista cada pacote com a sua versão utilizável mais nova e a sua descrição, para `tvpm search`.
+* `caps/index.json` mapeia cada nome de recurso nativo para as suas versões publicadas.
+* `caps/<name>-<version>.toml` é um pacote nativo: `type = "native"`, `[artifacts]` da triple de destino para o nome do
+  arquivo, e `[download]` com a URL oficial do artefato. Todo artefato tem um arquivo `.sha256` ao lado.
 
-`--registry <onde>`, antes ou depois do comando, ou a variável de ambiente `TVPM_REGISTRY` diz qual usar. Sem
-um, uma dependência do registro é um erro que diz isso. Os pacotes baixados são descompactados em `$TVPM_HOME`, ou
-`~/.tvpm`, e o seu checksum é conferido com o índice.
+Qualquer hospedagem de arquivos estáticos serve. Os artefatos de recursos nativos são baixados por HTTPS, nunca por HTTP simples.
 
-`tvpm search`, `publish` e `yank` escrevem em um registro de **diretório** ou o leem; não funcionam com uma URL.
+O **registro oficial** é [`telvax/registry`](https://github.com/telvax/registry), servido em `https://telvax.github.io/registry`,
+e `tvpm` o usa quando nenhum outro é indicado. `--registry <onde>`, antes ou depois do comando, ou `TVPM_REGISTRY` indica
+outro. Os pacotes baixados são descompactados em `$TVPM_HOME`, ou `~/.tvpm`, e o seu checksum é conferido com o índice.
+
+`tvpm publish` e `yank` escrevem em um **diretório**. Para publicar no registro oficial, clone-o, execute
+`tvpm publish --registry <clone>` e abra um pull request com o resultado. O workflow dele executa `tvpm registry check` sobre o
+resultado, e o seu README traz as regras: namespace plano, proprietários em `owners.json`, uma licença e arquivos que nunca
+mudam depois de publicados.
+
+Uma versão pode ser **retirada (yanked)** (novas resoluções a ignoram, lock files existentes ainda a instalam). Também pode ser
+**removida**, apenas por malware ou motivo legal: o seu arquivo é apagado, a sua linha permanece com o motivo `removed`, e
+instalá-la falha com esse motivo.
 
 ### Comandos
 
-`tvpm new <nome> [--lib]`
+`tvpm new <nome> [--lib | --template lib|job|service]`
 : Cria a pasta `<nome>` com `telvax.toml`, `src/main.tvx` (`src/lib.tvx` com `--lib`) e um `.gitignore`. O nome é
   formado por letras minúsculas, dígitos e `_` isolados, começa com uma letra e não é `std`, `crate`, `self` nem `super`.
+  `--template lib` é `--lib` com o restante do que uma biblioteca precisa: uma função documentada e um teste em `src/`
+  (`src/test_lib.tvx`), um `README.md`, um `CHANGELOG.md`, um `Makefile` (`make check` executa `fmt --check`, `lint`, `check` e
+  `test`), um `.pre-commit-config.yaml` e um workflow de CI que executa as mesmas verificações e, em uma tag `v*`,
+  `tvpm publish` quando o repositório tem a variável `TVPM_REGISTRY`. `--template job` é um programa: `src/main.tvx` com um `main`
+  que recebe opções e tem valores padrão (veja `telvax run`), o seu teste e um `Dockerfile` que o executa na imagem publicada
+  `ghcr.io/telvax/telvax`. `--template service` é um serviço: um `@endpoint` e o seu teste, um `Dockerfile` que o serve na
+  porta 8080 e um `.env.example`. Ambos têm o README, CHANGELOG, `Makefile` (com `docker-build` e `docker-run`), o arquivo
+  de pre-commit, `.dockerignore` e um workflow de CI que executa as verificações e constrói a imagem. Um template desconhecido
+  é um erro antes de qualquer arquivo ser escrito.
 
 `tvpm init`
 : Faz o mesmo no diretório atual, com o nome dele. Falha se `telvax.toml` já existir.
@@ -297,13 +485,23 @@ um, uma dependência do registro é um erro que diz isso. Os pacotes baixados s�
   tem esse nome. Ele não trava nem baixa: execute `tvpm install`.
 
 `tvpm remove <nome>`
-: Remove uma dependência de `telvax.toml`.
+: Remove uma dependência de `telvax.toml`. Se `name` for um recurso nativo instalado (ou um nome com `-`, como
+  `onnx-runtime`), remove o recurso em vez disso; veja [Recursos nativos](#native-capabilities).
 
 `tvpm lock`
 : Resolve as versões e escreve `telvax.lock`. Imprime cada pacote travado.
 
 `tvpm install`
 : Trava se `telvax.lock` está ausente ou não corresponde a `telvax.toml` e depois baixa os pacotes do registro que não estão instalados.
+  Esta forma não recebe nome e permanece inalterada.
+
+`tvpm install <name>[@version]`
+: Instala um recurso nativo do registro: `tvpm install onnx-runtime` escolhe a versão mais nova para este destino, e
+  `tvpm install onnx-runtime@1.32.0` escolhe aquela. Imprime a versão e o caminho instalados. Não precisa de
+  `telvax.toml`; `--registry` (ou `TVPM_REGISTRY`) escolhe o registro.
+
+`tvpm caps`
+: Lista os recursos nativos instalados com as suas versões, triples de destino e caminhos.
 
 `tvpm update [nome...]`
 : Move as versões travadas para as mais novas que cabem. Com nomes, só esses pacotes do registro se movem, e os outros ficam onde
@@ -313,7 +511,8 @@ um, uma dependência do registro é um erro que diz isso. Os pacotes baixados s�
 : Imprime a árvore de dependências.
 
 `tvpm search <texto>`
-: Lista os pacotes do registro de diretório cujo nome contém `texto`, cada um com a sua versão mais nova que não foi retirada.
+: Lista os pacotes cujo nome ou descrição contém `texto` (em qualquer caixa), cada um com a sua versão mais nova que não foi
+  retirada e a sua descrição. Ele lê `names.json`, então funciona com o registro oficial e com qualquer URL.
 
 `tvpm publish`
 : Verifica o pacote como `telvax check`, o empacota e o acrescenta ao registro de diretório. Falha se o pacote não passa
@@ -324,10 +523,75 @@ um, uma dependência do registro é um erro que diz isso. Os pacotes baixados s�
 : Marca uma versão publicada como retirada (yanked). Uma nova resolução a ignora, e um `telvax.lock` que já a nomeia ainda a instala.
   `--undo` a marca de novo como disponível.
 
-`tvpm check`, `run [fn]`, `serve [opções]`, `build [opções]`
-: Travam e instalam se for preciso e depois executam `telvax check`, `run`, `serve` ou `build` no arquivo de entrada, com o resto das palavras
-  como argumentos. `run` sem uma função chama `main`. `tvpm` inicia o `telvax` que está ao lado dele, ou o que está em `TELVAX_BIN`, ou
+`tvpm registry check [dir] [--base DIR] [--author LOGIN]`
+: Verifica um diretório de registro segundo as regras do oficial:
+  * cada linha do índice, o seu arquivo e checksum, e que o arquivo é o pacote e a versão que a linha diz;
+  * uma licença (`license` em `telvax.toml` ou um arquivo LICENSE);
+  * que não haja dois nomes iguais ao se ignorarem os `_`;
+  * que `names.json` corresponda ao índice.
+
+  Com `--base` (um checkout do branch para o qual a mudança vai), verifica também a mudança:
+  * arquivos e linhas publicados não mudam, exceto para serem retirados ou removidos, e nenhuma versão ou nome é apagado;
+  * `--author` é o proprietário de cada nome que a mudança toca em `owners.json` (um nome novo deve listar o seu autor);
+  * cada nova versão descompacta, passa em `telvax check` com as suas dependências do registro e passa em `telvax test` em
+    todo arquivo que tenha funções `test_`.
+
+  Sai com status 1 e a lista de problemas.
+
+`tvpm registry names [dir]`
+: Escreve `names.json` a partir do índice. `publish` e `yank` o fazem por conta própria.
+
+`tvpm check`, `run [arquivo] [fn]`, `serve [arquivo] [opções]`, `build [--serve | --bundle] [arquivo] [opções]`
+: Travam e instalam se for preciso e depois executam `telvax check`, `run`, `serve` ou `build` no arquivo de entrada, ou em um arquivo
+  do pacote nomeado primeiro (`tvpm serve src/api.tvx`), com o resto das palavras como argumentos. `run` sem uma função chama
+  `main`. `build --serve` e `build --bundle` fazem os binários de `telvax build`. `tvpm` inicia o `telvax` que está ao lado dele, ou o que está em `TELVAX_BIN`, ou
   o que está em `PATH`.
+
+<a id="native-capabilities"></a>
+
+### Recursos nativos
+
+Um recurso nativo é uma biblioteca compartilhada opcional que um binário normal do `telvax` carrega em tempo de execução. O
+primeiro é `onnx-runtime`, de que `std.onnx` precisa; sem ele, esse módulo retorna um erro que nomeia
+`tvpm install onnx-runtime`. Um recurso não é uma dependência `.tvx`: é instalado uma vez por usuário, não em um projeto.
+
+```sh
+tvpm install onnx-runtime          # versão mais nova para este destino
+tvpm install onnx-runtime@1.32.0   # uma versão específica
+tvpm caps                          # o que está instalado
+tvpm remove onnx-runtime
+```
+
+A instalação vai para `$TELVAX_CAP_PATH/<target>/<name>-<version>/`, ou
+`~/.telvax/caps/<target>/<name>-<version>/` quando essa variável não está definida; `<target>` é a triple de destino
+Rust do binário em execução (`TELVAX_TARGET` pode substituí-la para instalações cruzadas). O executável encontra a
+biblioteca por `TELVAX_CAP_PATH` ou por esse mesmo padrão.
+
+Um recurso é publicado no registro como `caps/<name>-<version>.toml`:
+
+```toml
+[package]
+name = "onnx-runtime"
+version = "1.32.0"
+type = "native"
+onnx-runtime = "1.32"              # a versão minor do ONNX Runtime que o binário espera
+
+[download]
+url = "https://github.com/microsoft/onnxruntime/releases/download/v{version}/"
+
+[artifacts]
+x86_64-unknown-linux-gnu = "libonnxruntime.so.1.32.0"
+aarch64-apple-darwin = "libonnxruntime.1.32.0.dylib"
+```
+
+`{version}` e `{target}` em `url` são expandidos. O arquivo indicado e o seu `.sha256` são baixados por HTTPS e a
+instalação é recusada se o checksum não conferir. Um diretório de registro pode manter os arquivos ao lado do manifesto
+(uma `url` relativa então resolve contra `caps/`), que é como o fixture de teste funciona sem rede.
+
+Antes de baixar, `tvpm` verifica duas coisas. O manifesto precisa ter um artefato para o destino atual; caso contrário,
+imprime o destino pedido e os que existem. A sua versão minor de `onnx-runtime` precisa ser aquela com que o binário foi
+compilado (1.32 neste release); caso contrário, o erro nomeia as duas versões. Não há como desativar isso: código nativo é
+código confiável, então o artefato precisa vir do registro oficial e o seu checksum precisa conferir.
 
 ### `telvax.toml`
 
@@ -347,6 +611,11 @@ pinned = { version = "=1.4.2" }        # the same as a string; not together with
 [lint]                                 # what `telvax lint` does for each rule: allow, warn or deny
 unused-variable = "deny"
 unused-function = "allow"
+unused-import = "warn"                # the newer rules are opt-in
+
+[fmt]                                  # what `telvax fmt` does
+max-width = 88                         # wrap long lines past column 88 (default 200)
+quote = "double"                       # preserve, double or single (default preserve)
 ```
 
 Um requisito de versão é o do Cargo: `1.2` e `^1.2` significam `>=1.2.0, <2.0.0`, `~1.2` significa `>=1.2.0, <1.3.0`, `=1.2.3`
@@ -359,9 +628,3 @@ faixas diferentes de um terceiro, `tvpm` escolhe a versão mais nova que serve p
 `name`, `version`, `source` (`registry` ou `path+<dir>`; nenhum para o próprio projeto), `checksum` para um pacote do registro e
 `dependencies`, uma lista de nomes. Faça commit dele: assim todas as máquinas usam as mesmas versões. Ele fica desatualizado quando `telvax.toml` tem
 uma dependência ou um requisito que ele não cobre, e `install`, `check`, `run`, `serve` e `build` travam de novo nesse caso.
-
-<a id="native-capabilities"></a>
-
-## Recursos nativos
-
-Pacotes nativos do `tvpm`, inclusive `tvpm install onnx-runtime`, são descritos na [referência em inglês](https://telvax.github.io/telvax/1.0/reference/cli/#native-capabilities).
