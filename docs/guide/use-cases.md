@@ -21,17 +21,13 @@ Uma `Table[Row]` é uma tabela Arrow cujas colunas são os campos do tipo `Row`.
 colunas são verificados antes de o programa rodar, e uma coluna é lida como um tensor sem ser copiada.
 
 ```telvax
-type Sale:
-    id: Int
-    region: Text
-    units: Int
-    price: Float
-
 fn main():
-    let sales: Table[Sale] = read_csv("examples/dataframe/sales.csv")
-    print(f"mean price: {sales.price.mean()}")
+    sales = read_csv("examples/dataframe/sales.csv")
+    mean = sales.sql("SELECT AVG(price) AS mean_price FROM t")
+    for row in mean:
+        print(f"mean price: {row.mean_price}")
 
-    let by_region: Table[{region: Text, revenue: Float}] = sales.sql("SELECT region, SUM(units * price) AS revenue FROM t GROUP BY region ORDER BY revenue DESC")
+    by_region = sales.sql("SELECT region, SUM(units * price) AS revenue FROM t GROUP BY region ORDER BY revenue DESC")
     for row in by_region:
         print(f"{row.region}: {row.revenue}")
 ```
@@ -49,8 +45,13 @@ no meio da execução. SQL (e Parquet) precisam da build completa; o `telvax-lit
 Os formatos dos tensores fazem parte do tipo, então um produto de matrizes com formatos incompatíveis não compila:
 
 ```telvax
-fn layer1(x: Tensor[f32, 2, 3], w: Tensor[f32, 3, 4]) -> Tensor[f32, 2, 4]:
+fn layer1(x, w):
     x.matmul(w).relu()
+
+fn main():
+    x = tensor.from_rows([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+    w = tensor.from_rows([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+    print(layer1(x, w))
 ```
 
 ```sh
@@ -70,7 +71,7 @@ para você; `Err(Status.BadRequest(...))` vira um 400.
 
 ```telvax ignore
 @endpoint(POST, "/v1/sentiment")
-fn sentiment(input: Input) -> Result[Output, Status]:
+fn sentiment(input):
     if input.text.is_empty():
         return Err(Status.BadRequest("empty text"))
 ```
@@ -93,7 +94,7 @@ vetores, monta um prompt com os resultados e consulta um modelo, tudo em um úni
 `|>`:
 
 ```telvax ignore
-let answer = prompt |> llm.complete() |> std.text.trim()
+answer = prompt |> llm.complete() |> std.text.trim()
 ```
 
 ```sh
@@ -110,12 +111,15 @@ fala com os de verdade.
 `filter`, `fold`, `sum`, `enumerate`, `zip`, ...):
 
 ```telvax
-fn count_words(text: Text) -> Map[Text, Int]:
-    let counts: Map[Text, Int] = std.map.new()
+fn count_words(text):
+    counts = std.map.new()
     for word in text.to_lowercase().split(" "):
-        let seen = counts.get(word).unwrap_or(0)
+        seen = counts.get(word).unwrap_or(0)
         counts.insert(word, seen + 1)
     counts
+
+fn main():
+    print(count_words("a b a"))
 ```
 
 ```sh
@@ -128,7 +132,7 @@ Não há exceções. Uma função que pode falhar retorna `Result[T, E]` ou `T?`
 deve cobrir todos os casos, e `?` repassa um erro para quem chamou.
 
 ```telvax ignore
-fn port_of(line: Text) -> Result[Int, Text]:
+fn port_of(line):
     let key, value = split_pair(line)?
 ```
 
